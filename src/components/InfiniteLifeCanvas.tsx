@@ -78,13 +78,15 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         new Map(),
     );
     const interactionRef = useRef<{
-        mode: "idle" | "pan" | "tap-candidate" | "pinch";
+        mode: "idle" | "pan" | "tap-candidate" | "pinch" | "paint";
         startX: number;
         startY: number;
         lastX: number;
         lastY: number;
         moved: boolean;
         suppressTap: boolean;
+        paintAlive: boolean;
+        lastPaintKey: string | null;
         lastPinchDist: number | null;
         lastPinchCenterX: number | null;
         lastPinchCenterY: number | null;
@@ -96,6 +98,8 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         lastY: 0,
         moved: false,
         suppressTap: false,
+        paintAlive: true,
+        lastPaintKey: null,
         lastPinchDist: null,
         lastPinchCenterX: null,
         lastPinchCenterY: null,
@@ -237,7 +241,38 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                 return;
             }
 
-            if (event.button === 0 || event.pointerType === "touch") {
+            if (event.pointerType !== "touch" && event.button === 0) {
+                const rect = canvas.getBoundingClientRect();
+                const worldCoord = screenToWorld(
+                    event.clientX,
+                    event.clientY,
+                    rect,
+                    viewport,
+                    width,
+                    height,
+                );
+                const key = cellKey(worldCoord.x, worldCoord.y);
+                const shouldAdd = !aliveCells.has(key);
+
+                state.mode = "paint";
+                state.paintAlive = shouldAdd;
+                state.lastPaintKey = key;
+                state.moved = false;
+                state.suppressTap = false;
+
+                setAliveCells((prev) => {
+                    const next = new Set(prev);
+                    if (shouldAdd) {
+                        next.add(key);
+                    } else {
+                        next.delete(key);
+                    }
+                    return next;
+                });
+                return;
+            }
+
+            if (event.pointerType === "touch") {
                 state.mode = "tap-candidate";
                 state.startX = event.clientX;
                 state.startY = event.clientY;
@@ -336,6 +371,35 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
             return;
         }
 
+        if (state.mode === "paint") {
+            const worldCoord = screenToWorld(
+                event.clientX,
+                event.clientY,
+                rect,
+                viewport,
+                width,
+                height,
+            );
+            const key = cellKey(worldCoord.x, worldCoord.y);
+            if (key === state.lastPaintKey) return;
+
+            state.lastPaintKey = key;
+            const shouldAdd = state.paintAlive;
+
+            setAliveCells((prev) => {
+                if (shouldAdd && prev.has(key)) return prev;
+                if (!shouldAdd && !prev.has(key)) return prev;
+                const next = new Set(prev);
+                if (shouldAdd) {
+                    next.add(key);
+                } else {
+                    next.delete(key);
+                }
+                return next;
+            });
+            return;
+        }
+
         if (state.mode === "pan") {
             const dxLogical = (event.clientX - state.lastX) * scaleX;
             const dyLogical = (event.clientY - state.lastY) * scaleY;
@@ -418,6 +482,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
             state.mode = "idle";
             state.moved = false;
             state.suppressTap = false;
+            state.lastPaintKey = null;
             state.lastPinchDist = null;
             state.lastPinchCenterX = null;
             state.lastPinchCenterY = null;
@@ -469,7 +534,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         setAliveCells((prev) => stampPatternCentered(prev, pattern, centerWorld));
     };
 
-    const handleRandomize = () => {
+    const handleRandomize = useCallback(() => {
         setIsRunning(false);
         setGeneration(0);
         const centerX = Math.floor(viewport.offsetX + width / (2 * viewport.cellSize));
@@ -477,13 +542,48 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         setAliveCells(
             createRandomRegion(centerX - 25, centerX + 25, centerY - 20, centerY + 20, 0.25),
         );
-    };
+    }, [viewport.offsetX, viewport.offsetY, viewport.cellSize, width, height]);
 
-    const handleClear = () => {
+    const handleClear = useCallback(() => {
         setIsRunning(false);
         setGeneration(0);
         setAliveCells(new Set<string>());
-    };
+    }, []);
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+            const target = event.target;
+            if (
+                target instanceof HTMLInputElement ||
+                target instanceof HTMLSelectElement ||
+                target instanceof HTMLTextAreaElement ||
+                (target instanceof HTMLButtonElement && event.code === "Space")
+            ) {
+                return;
+            }
+
+            if (event.code === "Space") {
+                event.preventDefault();
+                setIsRunning((r) => !r);
+            } else if (event.key === "ArrowRight" || event.key === "n" || event.key === "N") {
+                if (!isRunning) {
+                    event.preventDefault();
+                    advanceGeneration();
+                }
+            } else if (event.key === "c" || event.key === "C") {
+                event.preventDefault();
+                handleClear();
+            } else if (event.key === "r" || event.key === "R") {
+                event.preventDefault();
+                handleRandomize();
+            }
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [isRunning, advanceGeneration, handleClear, handleRandomize]);
 
     return (
         <div className={styles.wrapper} style={{ maxWidth: width }}>

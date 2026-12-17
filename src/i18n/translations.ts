@@ -74,7 +74,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
         generation: "Gen",
         cells: "Cells",
         zoom: "Zoom",
-        hint: "Click / Tap: Toggle cell · Right / Shift + Drag / Touch drag: Pan · Scroll / Pinch: Zoom",
+        hint: "Click / Drag: Paint cells · Right / Shift + Drag / Touch: Pan · Scroll / Pinch: Zoom · Space / N / R / C",
         languageLabel: "Select language",
     },
 };
