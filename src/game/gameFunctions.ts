@@ -5,9 +5,13 @@ export function screenToWorld(
     clientY: number,
     rect: DOMRect,
     viewport: ViewportState,
+    logicalWidth = rect.width,
+    logicalHeight = rect.height,
 ): CellCoord {
-    const localX = clientX - rect.left;
-    const localY = clientY - rect.top;
+    const scaleX = rect.width > 0 ? logicalWidth / rect.width : 1;
+    const scaleY = rect.height > 0 ? logicalHeight / rect.height : 1;
+    const localX = (clientX - rect.left) * scaleX;
+    const localY = (clientY - rect.top) * scaleY;
 
     return {
         x: Math.floor(viewport.offsetX + localX / viewport.cellSize),
