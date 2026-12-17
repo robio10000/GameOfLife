@@ -1,0 +1,319 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { screenToWorld, worldToScreen } from "../game/gameFunctions";
+import {
+    cellKey,
+    stepInfiniteGrid,
+    type ViewportState,
+} from "../game/infiniteGrid";
+import { createRandomRegion, GLIDER_PATTERN, stampPattern } from "../game/patterns";
+
+interface InfiniteLifeCanvasProps {
+    width?: number;
+    height?: number;
+    initialFps?: number;
+}
+
+const MIN_CELL_SIZE = 4;
+const MAX_CELL_SIZE = 48;
+
+export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
+                                                                          width = 900,
+                                                                          height = 560,
+                                                                          initialFps = 12,
+                                                                      }) => {
+    const [aliveCells, setAliveCells] = useState<Set<string>>(() =>
+        stampPattern(new Set<string>(), GLIDER_PATTERN, { x: 0, y: 0 }),
+    );
+    const [viewport, setViewport] = useState<ViewportState>(() => ({
+        offsetX: -Math.floor(width / (2 * 16)),
+        offsetY: -Math.floor(height / (2 * 16)),
+        cellSize: 16,
+    }));
+    const [isRunning, setIsRunning] = useState<boolean>(false);
+    const [fps, setFps] = useState<number>(initialFps);
+    const [generation, setGeneration] = useState<number>(0);
+
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    const panStateRef = useRef<{
+        active: boolean;
+        lastClientX: number;
+        lastClientY: number;
+        moved: boolean;
+    }>({
+        active: false,
+        lastClientX: 0,
+        lastClientY: 0,
+        moved: false,
+    });
+
+    const advanceGeneration = useCallback(() => {
+        setAliveCells((prev) => stepInfiniteGrid(prev));
+        setGeneration((g) => g + 1);
+    }, []);
+
+    useEffect(() => {
+        if (!isRunning) return;
+
+        const intervalMs = Math.max(16, Math.round(1000 / fps));
+        const timerId = window.setInterval(advanceGeneration, intervalMs);
+        return () => window.clearInterval(timerId);
+    }, [isRunning, fps, advanceGeneration]);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        // Background
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, width, height);
+
+        // A subtle grid with a practical cell size
+        if (viewport.cellSize >= 8) {
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 1;
+
+            const startWorldX = Math.floor(viewport.offsetX);
+            const endWorldX = Math.ceil(viewport.offsetX + width / viewport.cellSize);
+            const startWorldY = Math.floor(viewport.offsetY);
+            const endWorldY = Math.ceil(viewport.offsetY + height / viewport.cellSize);
+
+            ctx.beginPath();
+            for (let wx = startWorldX; wx <= endWorldX; wx++) {
+                const { px } = worldToScreen(wx, 0, viewport);
+                const snappedX = Math.round(px) + 0.5;
+                ctx.moveTo(snappedX, 0);
+                ctx.lineTo(snappedX, height);
+            }
+            for (let wy = startWorldY; wy <= endWorldY; wy++) {
+                const { py } = worldToScreen(0, wy, viewport);
+                const snappedY = Math.round(py) + 0.5;
+                ctx.moveTo(0, snappedY);
+                ctx.lineTo(width, snappedY);
+            }
+            ctx.stroke();
+        }
+
+        // Drawing Living Cells Using Viewport Culling
+        ctx.fillStyle = "#22c55e";
+        const gap = viewport.cellSize >= 6 ? 1 : 0;
+        const drawSize = Math.max(1, viewport.cellSize - gap);
+
+        for (const key of aliveCells) {
+            const [xStr, yStr] = key.split(",");
+            const wx = Number(xStr);
+            const wy = Number(yStr);
+
+            const { px, py } = worldToScreen(wx, wy, viewport);
+            if (
+                px + drawSize < 0 ||
+                py + drawSize < 0 ||
+                px > width ||
+                py > height
+            ) {
+                continue;
+            }
+
+            ctx.fillRect(px, py, drawSize, drawSize);
+        }
+    }, [aliveCells, viewport, width, height]);
+
+    const handleMouseDown = (event: React.MouseEvent<HTMLCanvasElement>) => {
+        const isPanButton =
+            event.button === 1 ||
+            event.button === 2 ||
+            (event.button === 0 && event.shiftKey);
+
+        if (isPanButton) {
+            event.preventDefault();
+            panStateRef.current = {
+                active: true,
+                lastClientX: event.clientX,
+                lastClientY: event.clientY,
+                moved: false,
+            };
+            return;
+        }
+
+        if (event.button === 0) {
+            panStateRef.current = {
+                active: false,
+                lastClientX: event.clientX,
+                lastClientY: event.clientY,
+                moved: false,
+            };
+        }
+    };
+
+    const handleMouseMove = (event: React.MouseEvent<HTMLCanvasElement>) => {
+        const pan = panStateRef.current;
+        if (!pan.active) return;
+
+        const dxPx = event.clientX - pan.lastClientX;
+        const dyPx = event.clientY - pan.lastClientY;
+
+        if (Math.abs(dxPx) > 1 || Math.abs(dyPx) > 1) {
+            pan.moved = true;
+        }
+
+        pan.lastClientX = event.clientX;
+        pan.lastClientY = event.clientY;
+
+        setViewport((prev) => ({
+            ...prev,
+            offsetX: prev.offsetX - dxPx / prev.cellSize,
+            offsetY: prev.offsetY - dyPx / prev.cellSize,
+        }));
+    };
+
+    const handleMouseUp = (event: React.MouseEvent<HTMLCanvasElement>) => {
+        const pan = panStateRef.current;
+        const wasPanning = pan.active;
+        const didMove = pan.moved;
+
+        pan.active = false;
+        pan.moved = false;
+
+        if (!wasPanning && !didMove && event.button === 0 && !event.shiftKey) {
+            const canvas = canvasRef.current;
+            if (!canvas) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const worldCoord = screenToWorld(
+                event.clientX,
+                event.clientY,
+                rect,
+                viewport,
+            );
+            const key = cellKey(worldCoord.x, worldCoord.y);
+
+            setAliveCells((prev) => {
+                const next = new Set(prev);
+                if (next.has(key)) {
+                    next.delete(key);
+                } else {
+                    next.add(key);
+                }
+                return next;
+            });
+        }
+    };
+
+    const handleWheel = (event: React.WheelEvent<HTMLCanvasElement>) => {
+        event.preventDefault();
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const localX = event.clientX - rect.left;
+        const localY = event.clientY - rect.top;
+
+        setViewport((prev) => {
+            const worldBeforeX = prev.offsetX + localX / prev.cellSize;
+            const worldBeforeY = prev.offsetY + localY / prev.cellSize;
+
+            const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+            const nextCellSize = Math.min(
+                MAX_CELL_SIZE,
+                Math.max(MIN_CELL_SIZE, Number((prev.cellSize * zoomFactor).toFixed(2))),
+            );
+
+            if (nextCellSize === prev.cellSize) return prev;
+
+            return {
+                cellSize: nextCellSize,
+                offsetX: worldBeforeX - localX / nextCellSize,
+                offsetY: worldBeforeY - localY / nextCellSize,
+            };
+        });
+    };
+
+    const handleInsertGlider = () => {
+        const centerWorld = {
+            x: Math.floor(viewport.offsetX + width / (2 * viewport.cellSize)),
+            y: Math.floor(viewport.offsetY + height / (2 * viewport.cellSize)),
+        };
+
+        setAliveCells((prev) => stampPattern(prev, GLIDER_PATTERN, centerWorld));
+    };
+
+    const handleRandomize = () => {
+        setIsRunning(false);
+        setGeneration(0);
+        const centerX = Math.floor(viewport.offsetX + width / (2 * viewport.cellSize));
+        const centerY = Math.floor(viewport.offsetY + height / (2 * viewport.cellSize));
+        setAliveCells(
+            createRandomRegion(centerX - 25, centerX + 25, centerY - 20, centerY + 20, 0.25),
+        );
+    };
+
+    const handleClear = () => {
+        setIsRunning(false);
+        setGeneration(0);
+        setAliveCells(new Set<string>());
+    };
+
+    return (
+        <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setIsRunning((r) => !r)}>
+                    {isRunning ? "Pause" : "Start"}
+                </button>
+                <button type="button" onClick={advanceGeneration} disabled={isRunning}>
+                    Ein Schritt
+                </button>
+                <button type="button" onClick={handleInsertGlider}>
+                    Glider setzen
+                </button>
+                <button type="button" onClick={handleRandomize}>
+                    Zufall
+                </button>
+                <button type="button" onClick={handleClear}>
+                    Leeren
+                </button>
+
+                <label className="flex items-center gap-2 text-sm">
+                    <span>Speed ({fps} FPS):</span>
+                    <input
+                        type="range"
+                        min={1}
+                        max={60}
+                        value={fps}
+                        onChange={(e) => setFps(Number(e.target.value))}
+                    />
+                </label>
+
+                <span className="text-sm">
+          Gen: {generation} | Zellen: {aliveCells.size} | Zoom:{" "}
+                    {viewport.cellSize.toFixed(1)}px
+        </span>
+            </div>
+
+            <canvas
+                ref={canvasRef}
+                onMouseDown={handleMouseDown}
+                onMouseMove={handleMouseMove}
+                onMouseUp={handleMouseUp}
+                onWheel={handleWheel}
+                onContextMenu={(e) => e.preventDefault()}
+                className="cursor-crosshair rounded border border-slate-700 select-none"
+            />
+
+            <p className="text-xs text-slate-400">
+                Linksklick: Zelle umschalten · Rechtsklick / Mittelklick / Shift + Ziehen:
+                Bewegen · Mausrad: Zoom auf Cursor
+            </p>
+        </div>
+    );
+};
