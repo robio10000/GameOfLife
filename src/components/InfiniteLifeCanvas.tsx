@@ -6,12 +6,23 @@ import {
     type ViewportState,
 } from "../game/infiniteGrid";
 import { createRandomRegion, GLIDER_PATTERN, stampPattern } from "../game/patterns";
+import {
+    SUPPORTED_LOCALES,
+    TRANSLATIONS,
+    type LifeCanvasTranslations,
+    type Locale,
+} from "../i18n/translations";
 import styles from "./InfiniteLifeCanvas.module.css";
 
 interface InfiniteLifeCanvasProps {
     width?: number;
     height?: number;
     initialFps?: number;
+    locale?: Locale;
+    defaultLocale?: Locale;
+    onLocaleChange?: (locale: Locale) => void;
+    showLanguageSwitcher?: boolean;
+    translations?: Partial<LifeCanvasTranslations>;
 }
 
 const MIN_CELL_SIZE = 4;
@@ -21,7 +32,26 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                                                                           width = 900,
                                                                           height = 560,
                                                                           initialFps = 12,
+                                                                          locale,
+                                                                          defaultLocale = "de",
+                                                                          onLocaleChange,
+                                                                          showLanguageSwitcher = true,
+                                                                          translations,
                                                                       }) => {
+    const [internalLocale, setInternalLocale] = useState<Locale>(defaultLocale);
+    const activeLocale = locale ?? internalLocale;
+
+    const handleLocaleChange = (nextLocale: Locale) => {
+        if (locale === undefined) {
+            setInternalLocale(nextLocale);
+        }
+        onLocaleChange?.(nextLocale);
+    };
+
+    const t: LifeCanvasTranslations = {
+        ...TRANSLATIONS[activeLocale],
+        ...translations,
+    };
     const [aliveCells, setAliveCells] = useState<Set<string>>(() =>
         stampPattern(new Set<string>(), GLIDER_PATTERN, { x: 0, y: 0 }),
     );
@@ -274,7 +304,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                         onClick={() => setIsRunning((r) => !r)}
                         className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
                     >
-                        {isRunning ? "Pause" : "Start"}
+                        {isRunning ? t.pause : t.start}
                     </button>
                     <button
                         type="button"
@@ -282,33 +312,33 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                         disabled={isRunning}
                         className={styles.btn}
                     >
-                        Ein Schritt
+                        {t.step}
                     </button>
                     <button
                         type="button"
                         onClick={handleInsertGlider}
                         className={styles.btn}
                     >
-                        Glider setzen
+                        {t.addGlider}
                     </button>
                     <button
                         type="button"
                         onClick={handleRandomize}
                         className={styles.btn}
                     >
-                        Zufall
+                        {t.random}
                     </button>
                     <button
                         type="button"
                         onClick={handleClear}
                         className={styles.btn}
                     >
-                        Leeren
+                        {t.clear}
                     </button>
                 </div>
 
                 <label className={styles.speedControl}>
-                    <span>Speed ({fps} FPS)</span>
+                    <span>{t.speedLabel(fps)}</span>
                     <input
                         type="range"
                         min={1}
@@ -319,10 +349,36 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                     />
                 </label>
 
-                <span className={styles.stats}>
-                    Gen: {generation} | Zellen: {aliveCells.size} | Zoom:{" "}
-                    {viewport.cellSize.toFixed(1)}px
-                </span>
+                <div className={styles.rightGroup}>
+                    <span className={styles.stats}>
+                        {t.generation}: {generation} | {t.cells}: {aliveCells.size} | {t.zoom}:{" "}
+                        {viewport.cellSize.toFixed(1)}px
+                    </span>
+
+                    {showLanguageSwitcher && (
+                        <div
+                            className={styles.langSwitch}
+                            role="group"
+                            aria-label={t.languageLabel}
+                        >
+                            {SUPPORTED_LOCALES.map((loc) => {
+                                const isActive = activeLocale === loc.code;
+                                return (
+                                    <button
+                                        key={loc.code}
+                                        type="button"
+                                        onClick={() => handleLocaleChange(loc.code)}
+                                        aria-pressed={isActive}
+                                        title={loc.name}
+                                        className={`${styles.langBtn} ${isActive ? styles.langBtnActive : ""}`}
+                                    >
+                                        {loc.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
             </div>
 
             <canvas
@@ -335,10 +391,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                 className={styles.canvas}
             />
 
-            <p className={styles.hint}>
-                Linksklick: Zelle umschalten · Rechtsklick / Mittelklick / Shift + Ziehen:
-                Bewegen · Mausrad: Zoom auf Cursor
-            </p>
+            <p className={styles.hint}>{t.hint}</p>
         </div>
     );
 };
