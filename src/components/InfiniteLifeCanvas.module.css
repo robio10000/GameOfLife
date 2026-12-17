@@ -86,6 +86,52 @@
   border-color: rgba(250, 204, 21, 0.75);
 }
 
+.patternGroup {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(30, 41, 59, 0.8);
+  overflow: hidden;
+}
+
+.select {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #f1f5f9;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1;
+  padding: 8px 26px 8px 10px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: background-color 0.15s ease;
+}
+
+.select:hover {
+  background-color: rgba(51, 65, 85, 0.7);
+}
+
+.select:focus-visible {
+  outline: 2px solid #22c55e;
+  outline-offset: -2px;
+}
+
+.select option {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+.patternInsertBtn {
+  border: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 0;
+}
+
 .speedControl {
   display: inline-flex;
   align-items: center;

@@ -1,10 +1,14 @@
+import type { PatternId } from "../game/patterns";
+
 export type Locale = "de" | "en";
 
 export interface LifeCanvasTranslations {
     start: string;
     pause: string;
     step: string;
-    addGlider: string;
+    insertPattern: string;
+    patternSelectLabel: string;
+    patterns: Record<PatternId, string>;
     random: string;
     clear: string;
     speedLabel: (fps: number) => string;
@@ -25,7 +29,19 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
         start: "Start",
         pause: "Pause",
         step: "Ein Schritt",
-        addGlider: "Glider setzen",
+        insertPattern: "Setzen",
+        patternSelectLabel: "Pattern auswählen",
+        patterns: {
+            glider: "Glider",
+            lwss: "Leichtes Raumschiff (LWSS)",
+            blinker: "Blinker",
+            toad: "Kröte (Toad)",
+            beacon: "Leuchtfeuer (Beacon)",
+            pulsar: "Pulsar",
+            rPentomino: "R-Pentomino",
+            acorn: "Eichel (Acorn)",
+            gosperGliderGun: "Gosper-Gleiterkanone",
+        },
         random: "Zufall",
         clear: "Leeren",
         speedLabel: (fps) => `Tempo (${fps} FPS)`,
@@ -39,7 +55,19 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
         start: "Start",
         pause: "Pause",
         step: "Step",
-        addGlider: "Add Glider",
+        insertPattern: "Insert",
+        patternSelectLabel: "Select pattern",
+        patterns: {
+            glider: "Glider",
+            lwss: "Lightweight Spaceship (LWSS)",
+            blinker: "Blinker",
+            toad: "Toad",
+            beacon: "Beacon",
+            pulsar: "Pulsar",
+            rPentomino: "R-Pentomino",
+            acorn: "Acorn",
+            gosperGliderGun: "Gosper Glider Gun",
+        },
         random: "Random",
         clear: "Clear",
         speedLabel: (fps) => `Speed (${fps} FPS)`,

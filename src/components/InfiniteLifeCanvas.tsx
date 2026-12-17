@@ -5,7 +5,15 @@ import {
     stepInfiniteGrid,
     type ViewportState,
 } from "../game/infiniteGrid";
-import { createRandomRegion, GLIDER_PATTERN, stampPattern } from "../game/patterns";
+import {
+    createRandomRegion,
+    GLIDER_PATTERN,
+    PATTERN_IDS,
+    PATTERNS,
+    stampPattern,
+    stampPatternCentered,
+    type PatternId,
+} from "../game/patterns";
 import {
     SUPPORTED_LOCALES,
     TRANSLATIONS,
@@ -63,6 +71,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     const [isRunning, setIsRunning] = useState<boolean>(false);
     const [fps, setFps] = useState<number>(initialFps);
     const [generation, setGeneration] = useState<number>(0);
+    const [selectedPatternId, setSelectedPatternId] = useState<PatternId>("glider");
 
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const panStateRef = useRef<{
@@ -270,13 +279,13 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         });
     };
 
-    const handleInsertGlider = () => {
+    const handleInsertPattern = () => {
         const centerWorld = {
             x: Math.floor(viewport.offsetX + width / (2 * viewport.cellSize)),
             y: Math.floor(viewport.offsetY + height / (2 * viewport.cellSize)),
         };
-
-        setAliveCells((prev) => stampPattern(prev, GLIDER_PATTERN, centerWorld));
+        const pattern = PATTERNS[selectedPatternId].cells;
+        setAliveCells((prev) => stampPatternCentered(prev, pattern, centerWorld));
     };
 
     const handleRandomize = () => {
@@ -314,13 +323,27 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                     >
                         {t.step}
                     </button>
-                    <button
-                        type="button"
-                        onClick={handleInsertGlider}
-                        className={styles.btn}
-                    >
-                        {t.addGlider}
-                    </button>
+                    <div className={styles.patternGroup}>
+                        <select
+                            value={selectedPatternId}
+                            onChange={(e) => setSelectedPatternId(e.target.value as PatternId)}
+                            aria-label={t.patternSelectLabel}
+                            className={styles.select}
+                        >
+                            {PATTERN_IDS.map((id) => (
+                                <option key={id} value={id}>
+                                    {t.patterns[id]}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            onClick={handleInsertPattern}
+                            className={`${styles.btn} ${styles.patternInsertBtn}`}
+                        >
+                            {t.insertPattern}
+                        </button>
+                    </div>
                     <button
                         type="button"
                         onClick={handleRandomize}
