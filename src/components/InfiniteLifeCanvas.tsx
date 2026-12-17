@@ -249,34 +249,39 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         }
     };
 
-    const handleWheel = (event: React.WheelEvent<HTMLCanvasElement>) => {
-        event.preventDefault();
+    useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
 
-        const rect = canvas.getBoundingClientRect();
-        const localX = event.clientX - rect.left;
-        const localY = event.clientY - rect.top;
+        const onWheel = (event: WheelEvent) => {
+            event.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const localX = event.clientX - rect.left;
+            const localY = event.clientY - rect.top;
 
-        setViewport((prev) => {
-            const worldBeforeX = prev.offsetX + localX / prev.cellSize;
-            const worldBeforeY = prev.offsetY + localY / prev.cellSize;
+            setViewport((prev) => {
+                const worldBeforeX = prev.offsetX + localX / prev.cellSize;
+                const worldBeforeY = prev.offsetY + localY / prev.cellSize;
 
-            const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-            const nextCellSize = Math.min(
-                MAX_CELL_SIZE,
-                Math.max(MIN_CELL_SIZE, Number((prev.cellSize * zoomFactor).toFixed(2))),
-            );
+                const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+                const nextCellSize = Math.min(
+                    MAX_CELL_SIZE,
+                    Math.max(MIN_CELL_SIZE, Number((prev.cellSize * zoomFactor).toFixed(2))),
+                );
 
-            if (nextCellSize === prev.cellSize) return prev;
+                if (nextCellSize === prev.cellSize) return prev;
 
-            return {
-                cellSize: nextCellSize,
-                offsetX: worldBeforeX - localX / nextCellSize,
-                offsetY: worldBeforeY - localY / nextCellSize,
-            };
-        });
-    };
+                return {
+                    cellSize: nextCellSize,
+                    offsetX: worldBeforeX - localX / nextCellSize,
+                    offsetY: worldBeforeY - localY / nextCellSize,
+                };
+            });
+        };
+
+        canvas.addEventListener("wheel", onWheel, { passive: false });
+        return () => canvas.removeEventListener("wheel", onWheel);
+    }, []);
 
     const handleInsertPattern = () => {
         const centerWorld = {
@@ -428,7 +433,6 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                 onMouseDown={handleMouseDown}
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
-                onWheel={handleWheel}
                 onContextMenu={(e) => e.preventDefault()}
                 className={styles.canvas}
             />
