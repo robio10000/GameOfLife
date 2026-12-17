@@ -37,15 +37,15 @@ const MIN_CELL_SIZE = 4;
 const MAX_CELL_SIZE = 48;
 
 export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
-                                                                          width = 900,
-                                                                          height = 560,
-                                                                          initialFps = 12,
-                                                                          locale,
-                                                                          defaultLocale = "de",
-                                                                          onLocaleChange,
-                                                                          showLanguageSwitcher = true,
-                                                                          translations,
-                                                                      }) => {
+    width = 900,
+    height = 560,
+    initialFps = 12,
+    locale,
+    defaultLocale = "de",
+    onLocaleChange,
+    showLanguageSwitcher = true,
+    translations,
+}) => {
     const [internalLocale, setInternalLocale] = useState<Locale>(defaultLocale);
     const activeLocale = locale ?? internalLocale;
 
@@ -106,8 +106,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         const dpr = window.devicePixelRatio || 1;
         canvas.width = width * dpr;
         canvas.height = height * dpr;
-        canvas.style.width = `${width}px`;
-        canvas.style.height = `${height}px`;
+        canvas.style.aspectRatio = `${width} / ${height}`;
 
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
@@ -305,78 +304,40 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     };
 
     return (
-        <div className={styles.wrapper}>
+        <div className={styles.wrapper} style={{ maxWidth: width }}>
             <div className={styles.toolbar}>
-                <div className={styles.btnGroup}>
-                    <button
-                        type="button"
-                        onClick={() => setIsRunning((r) => !r)}
-                        className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
-                    >
-                        {isRunning ? t.pause : t.start}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={advanceGeneration}
-                        disabled={isRunning}
-                        className={styles.btn}
-                    >
-                        {t.step}
-                    </button>
-                    <div className={styles.patternGroup}>
-                        <select
-                            value={selectedPatternId}
-                            onChange={(e) => setSelectedPatternId(e.target.value as PatternId)}
-                            aria-label={t.patternSelectLabel}
-                            className={styles.select}
-                        >
-                            {PATTERN_IDS.map((id) => (
-                                <option key={id} value={id}>
-                                    {t.patterns[id]}
-                                </option>
-                            ))}
-                        </select>
+                <div className={`${styles.toolbarRow} ${styles.toolbarRowTop}`}>
+                    <div className={styles.btnGroup}>
                         <button
                             type="button"
-                            onClick={handleInsertPattern}
-                            className={`${styles.btn} ${styles.patternInsertBtn}`}
+                            onClick={() => setIsRunning((r) => !r)}
+                            className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
                         >
-                            {t.insertPattern}
+                            {isRunning ? t.pause : t.start}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={advanceGeneration}
+                            disabled={isRunning}
+                            className={styles.btn}
+                        >
+                            {t.step}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleRandomize}
+                            className={styles.btn}
+                        >
+                            {t.random}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleClear}
+                            className={styles.btn}
+                        >
+                            {t.clear}
                         </button>
                     </div>
-                    <button
-                        type="button"
-                        onClick={handleRandomize}
-                        className={styles.btn}
-                    >
-                        {t.random}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleClear}
-                        className={styles.btn}
-                    >
-                        {t.clear}
-                    </button>
-                </div>
-
-                <label className={styles.speedControl}>
-                    <span>{t.speedLabel(fps)}</span>
-                    <input
-                        type="range"
-                        min={1}
-                        max={60}
-                        value={fps}
-                        onChange={(e) => setFps(Number(e.target.value))}
-                        className={styles.slider}
-                    />
-                </label>
-
-                <div className={styles.rightGroup}>
-                    <span className={styles.stats}>
-                        {t.generation}: {generation} | {t.cells}: {aliveCells.size} | {t.zoom}:{" "}
-                        {viewport.cellSize.toFixed(1)}px
-                    </span>
 
                     {showLanguageSwitcher && (
                         <div
@@ -401,6 +362,64 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                             })}
                         </div>
                     )}
+                </div>
+
+                <div className={styles.toolbarRow}>
+                    <div className={styles.patternGroup}>
+                        <select
+                            value={selectedPatternId}
+                            onChange={(e) => setSelectedPatternId(e.target.value as PatternId)}
+                            aria-label={t.patternSelectLabel}
+                            className={styles.select}
+                        >
+                            {PATTERN_IDS.map((id) => (
+                                <option key={id} value={id}>
+                                    {t.patterns[id]}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            onClick={handleInsertPattern}
+                            className={`${styles.btn} ${styles.patternInsertBtn}`}
+                        >
+                            {t.insertPattern}
+                        </button>
+                    </div>
+
+                    <label className={styles.speedControl}>
+                        <span>{t.speed}</span>
+                        <input
+                            type="range"
+                            min={1}
+                            max={60}
+                            value={fps}
+                            onChange={(e) => setFps(Number(e.target.value))}
+                            className={styles.slider}
+                        />
+                        <span className={styles.speedValue}>{fps} FPS</span>
+                    </label>
+
+                    <div className={styles.stats}>
+                        <span className={styles.statItem}>
+                            {t.generation}:
+                            <span className={`${styles.statValue} ${styles.statValueGen}`}>
+                                {generation}
+                            </span>
+                        </span>
+                        <span className={styles.statItem}>
+                            {t.cells}:
+                            <span className={`${styles.statValue} ${styles.statValueCells}`}>
+                                {aliveCells.size}
+                            </span>
+                        </span>
+                        <span className={styles.statItem}>
+                            {t.zoom}:
+                            <span className={`${styles.statValue} ${styles.statValueZoom}`}>
+                                {viewport.cellSize.toFixed(1)}px
+                            </span>
+                        </span>
+                    </div>
                 </div>
             </div>
 

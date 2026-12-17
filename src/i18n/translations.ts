@@ -11,7 +11,7 @@ export interface LifeCanvasTranslations {
     patterns: Record<PatternId, string>;
     random: string;
     clear: string;
-    speedLabel: (fps: number) => string;
+    speed: string;
     generation: string;
     cells: string;
     zoom: string;
@@ -44,7 +44,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
         },
         random: "Zufall",
         clear: "Leeren",
-        speedLabel: (fps) => `Tempo (${fps} FPS)`,
+        speed: "Tempo",
         generation: "Gen",
         cells: "Zellen",
         zoom: "Zoom",
@@ -70,7 +70,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
         },
         random: "Random",
         clear: "Clear",
-        speedLabel: (fps) => `Speed (${fps} FPS)`,
+        speed: "Speed",
         generation: "Gen",
         cells: "Cells",
         zoom: "Zoom",

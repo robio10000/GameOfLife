@@ -1,7 +1,8 @@
 .wrapper {
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  width: 100%;
   max-width: 100%;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color: #e2e8f0;
@@ -9,14 +10,29 @@
 
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
-  padding: 10px 14px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
   background: rgba(15, 23, 42, 0.85);
   border: 1px solid rgba(148, 163, 184, 0.18);
   border-radius: 12px;
   backdrop-filter: blur(8px);
+}
+
+.toolbarRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.toolbarRowTop {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .btnGroup {
@@ -32,12 +48,13 @@
   background: rgba(30, 41, 59, 0.8);
   color: #f1f5f9;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 500;
   line-height: 1;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
   cursor: pointer;
+  white-space: nowrap;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -87,8 +104,9 @@
 }
 
 .patternGroup {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  width: 100%;
   border-radius: 8px;
   border: 1px solid rgba(148, 163, 184, 0.22);
   background: rgba(30, 41, 59, 0.8);
@@ -97,13 +115,16 @@
 
 .select {
   appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
   border: none;
   background: transparent;
   color: #f1f5f9;
   font-family: inherit;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 500;
   line-height: 1;
+  text-overflow: ellipsis;
   padding: 8px 26px 8px 10px;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -127,41 +148,46 @@
 }
 
 .patternInsertBtn {
+  flex: 0 0 auto;
   border: none;
   border-left: 1px solid rgba(148, 163, 184, 0.22);
   border-radius: 0;
 }
 
 .speedControl {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.85rem;
+  width: 100%;
+  font-size: 0.82rem;
   color: #cbd5e1;
-  padding: 0 6px;
-  font-variant-numeric: tabular-nums;
 }
 
 .slider {
+  flex: 1 1 auto;
+  min-width: 72px;
   accent-color: #22c55e;
   cursor: pointer;
-  width: 96px;
 }
 
-.rightGroup {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+.speedValue {
+  display: inline-block;
+  min-width: 6.5ch;
+  text-align: right;
+  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #94a3b8;
+  white-space: nowrap;
 }
 
 .stats {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
   font-family: ui-monospace, Consolas, monospace;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: #94a3b8;
   background: rgba(2, 6, 23, 0.5);
   border: 1px solid rgba(148, 163, 184, 0.14);
@@ -170,9 +196,37 @@
   font-variant-numeric: tabular-nums;
 }
 
+.statItem {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.statValue {
+  display: inline-block;
+  text-align: right;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.statValueGen {
+  min-width: 4ch;
+}
+
+.statValueCells {
+  min-width: 4ch;
+}
+
+.statValueZoom {
+  min-width: 5.5ch;
+}
+
 .langSwitch {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
   padding: 2px;
   border-radius: 8px;
   background: rgba(2, 6, 23, 0.55);
@@ -213,7 +267,9 @@
 
 .canvas {
   display: block;
+  width: 100%;
   max-width: 100%;
+  height: auto;
   cursor: crosshair;
   border-radius: 12px;
   border: 1px solid rgba(148, 163, 184, 0.2);
@@ -230,3 +286,39 @@
   text-align: center;
 }
 
+@media (min-width: 720px) {
+  .toolbar {
+    padding: 10px 14px;
+  }
+
+  .toolbarRow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .patternGroup {
+    width: auto;
+  }
+
+  .select {
+    max-width: 190px;
+  }
+
+  .speedControl {
+    width: auto;
+  }
+
+  .slider {
+    width: 96px;
+    flex: 0 0 auto;
+  }
+
+  .stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    width: auto;
+    margin-left: auto;
+  }
+}
