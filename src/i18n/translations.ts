@@ -79,3 +79,30 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     },
 };
 
+export interface AppTranslations {
+    documentTitle: string;
+    metaDescription: string;
+    title: string;
+    subtitle: string;
+    rules: string;
+}
+
+export const APP_TRANSLATIONS: Record<Locale, AppTranslations> = {
+    de: {
+        documentTitle: "Conway's Game of Life — Unendliches Spielfeld",
+        metaDescription:
+            "Interaktive Simulation von Conways Game of Life auf einem unendlichen Spielfeld mit Pan, Zoom und klassischen Mustern.",
+        title: "Conway's Game of Life",
+        subtitle: "Zellulärer Automat auf einem unendlichen Spielfeld",
+        rules: "Regeln: Eine tote Zelle mit genau 3 Nachbarn wird lebendig · Eine lebende Zelle überlebt mit 2 oder 3 Nachbarn.",
+    },
+    en: {
+        documentTitle: "Conway's Game of Life — Infinite Grid",
+        metaDescription:
+            "Interactive simulation of Conway's Game of Life on an infinite grid with pan, zoom, and classic patterns.",
+        title: "Conway's Game of Life",
+        subtitle: "Cellular automaton on an infinite grid",
+        rules: "Rules: A dead cell with exactly 3 neighbors becomes alive · A live cell survives with 2 or 3 neighbors.",
+    },
+};
+
