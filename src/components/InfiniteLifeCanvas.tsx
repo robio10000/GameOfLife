@@ -6,6 +6,7 @@ import {
     type ViewportState,
 } from "../game/infiniteGrid";
 import { createRandomRegion, GLIDER_PATTERN, stampPattern } from "../game/patterns";
+import styles from "./InfiniteLifeCanvas.module.css";
 
 interface InfiniteLifeCanvasProps {
     width?: number;
@@ -265,39 +266,63 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     };
 
     return (
-        <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-                <button type="button" onClick={() => setIsRunning((r) => !r)}>
-                    {isRunning ? "Pause" : "Start"}
-                </button>
-                <button type="button" onClick={advanceGeneration} disabled={isRunning}>
-                    Ein Schritt
-                </button>
-                <button type="button" onClick={handleInsertGlider}>
-                    Glider setzen
-                </button>
-                <button type="button" onClick={handleRandomize}>
-                    Zufall
-                </button>
-                <button type="button" onClick={handleClear}>
-                    Leeren
-                </button>
+        <div className={styles.wrapper}>
+            <div className={styles.toolbar}>
+                <div className={styles.btnGroup}>
+                    <button
+                        type="button"
+                        onClick={() => setIsRunning((r) => !r)}
+                        className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
+                    >
+                        {isRunning ? "Pause" : "Start"}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={advanceGeneration}
+                        disabled={isRunning}
+                        className={styles.btn}
+                    >
+                        Ein Schritt
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleInsertGlider}
+                        className={styles.btn}
+                    >
+                        Glider setzen
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleRandomize}
+                        className={styles.btn}
+                    >
+                        Zufall
+                    </button>
+                    <button
+                        type="button"
+                        onClick={handleClear}
+                        className={styles.btn}
+                    >
+                        Leeren
+                    </button>
+                </div>
 
-                <label className="flex items-center gap-2 text-sm">
-                    <span>Speed ({fps} FPS):</span>
+                <label className={styles.speedControl}>
+                    <span>Speed ({fps} FPS)</span>
                     <input
                         type="range"
                         min={1}
                         max={60}
                         value={fps}
                         onChange={(e) => setFps(Number(e.target.value))}
+                        className={styles.slider}
                     />
                 </label>
 
-                <span className="text-sm">
-          Gen: {generation} | Zellen: {aliveCells.size} | Zoom:{" "}
+                <span className={styles.stats}>
+                    Gen: {generation} | Zellen: {aliveCells.size} | Zoom:{" "}
                     {viewport.cellSize.toFixed(1)}px
-        </span>
+                </span>
             </div>
 
             <canvas
@@ -307,10 +332,10 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
                 onMouseUp={handleMouseUp}
                 onWheel={handleWheel}
                 onContextMenu={(e) => e.preventDefault()}
-                className="cursor-crosshair rounded border border-slate-700 select-none"
+                className={styles.canvas}
             />
 
-            <p className="text-xs text-slate-400">
+            <p className={styles.hint}>
                 Linksklick: Zelle umschalten · Rechtsklick / Mittelklick / Shift + Ziehen:
                 Bewegen · Mausrad: Zoom auf Cursor
             </p>
