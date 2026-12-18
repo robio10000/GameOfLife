@@ -1,7 +1,10 @@
 {
   "name": "game-of-life",
+  "description": "Interactive Conway's Game of Life with an infinite sparse grid, pan/zoom canvas, and embeddable React component.",
   "private": true,
   "version": "1.0.0",
+  "license": "Apache-2.0",
+  "author": "Robin Görißen",
   "type": "module",
   "scripts": {
     "dev": "vite",
