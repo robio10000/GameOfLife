@@ -134,11 +134,9 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
-    // Background
     ctx.fillStyle = "#0f172a";
     ctx.fillRect(0, 0, width, height);
 
-    // A subtle grid with a practical cell size
     if (viewport.cellSize >= 8) {
       ctx.strokeStyle = "#1e293b";
       ctx.lineWidth = 1;
@@ -166,7 +164,6 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
       ctx.stroke();
     }
 
-    // Drawing Living Cells Using Viewport Culling
     ctx.fillStyle = "#22c55e";
     const gap = viewport.cellSize >= 6 ? 1 : 0;
     const drawSize = Math.max(1, viewport.cellSize - gap);
