@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { InfiniteLifeCanvas } from "./components/InfiniteLifeCanvas.tsx";
-import { APP_TRANSLATIONS, type Locale } from "./i18n/translations.ts";
+import { InfiniteLifeCanvas } from "./components/InfiniteLifeCanvas";
+import { APP_TRANSLATIONS, type Locale } from "./i18n/translations";
 import "./App.css";
 
 function App() {
