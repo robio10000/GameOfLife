@@ -1,71 +1,148 @@
-# Conway's Game of Life — Infinite Grid
+# Conway's Game of Life
 
-An interactive, responsive implementation of **Conway's Game of Life** on an **unbounded (infinite) 2D grid**, built with React, TypeScript, and HTML5 Canvas.
+An interactive implementation of Conway's Game of Life on an unbounded 2D grid, built with React, TypeScript, and HTML5 Canvas. Designed to run both as a standalone web app and as an embeddable React component inside another Vite + React project.
 
-<!-- Optional: Add a screenshot or demo GIF here -->
-<!-- ![Game of Life Demo](./docs/demo.png) -->
+## Technical Decisions
 
-## Features
+- **Sparse Grid (`src/game/infiniteGrid.ts`):** Live cells are stored in a `ReadonlySet<CellKey>` (template literal `` `${number},${number}` ``). Each generation only counts neighbors around active cells (`O(live cells)`), allowing arbitrary positive and negative coordinates without fixed board limits.
+- **Drift-Free `requestAnimationFrame` Loop (`src/hooks/useSimulation.ts`):** Simulation state (`cells`, `generation`, `isRunning`, `fps`) is managed atomically via `useReducer`. Ticks are driven by a `requestAnimationFrame` fixed-timestep accumulator with frame-delta clamping (`250 ms`) and step capping (`5` steps/frame) to avoid timer drift and spiral-of-death freezes after tab switches.
+- **Decoupled Canvas Renderer & Viewport Culling (`src/canvas/renderGrid.ts`):** Drawing is a pure, React-independent function that only renders grid lines and live cells intersecting the visible viewport. Canvas backing-buffer resizing (`devicePixelRatio`) is separated from the frame render loop so panning, zooming, and stepping never reallocate the canvas buffer.
+- **Responsive HiDPI Sizing (`src/hooks/useElementSize.ts`, `src/game/viewport.ts`):** A `ResizeObserver` tracks the container's CSS dimensions and keeps the backing buffer at a 1:1 physical pixel ratio (including `matchMedia` DPR updates when moving between displays). `resizeViewport` keeps the world center invariant across window resizes and orientation changes.
+- **Type-Safe Interaction State Machine (`src/hooks/useCanvasInteraction.ts`):** Mouse painting, mouse/touch panning, tap-to-toggle, wheel zoom-to-cursor, and two-finger pinch-zoom/pan are modeled as a discriminated union (`idle | pan | paint | tapCandidate | pinch`).
+- **Embed Isolation (`src/index.ts`, `src/components/GameOfLife.module.css`):** Component styles are scoped via CSS Modules with `--gol-*` custom properties and fallbacks. Keyboard shortcuts default to `"focused"` mode so embedded instances do not hijack `Space` scrolling on the host page. Document metadata (`<title>`, `lang`, `<meta>`) and legal notices live strictly in the standalone shell (`src/App.tsx`).
 
-- **Infinite Sparse Grid:** Simulates any coordinate space (positive and negative) without fixed board boundaries.
-- **Smooth Pan & Zoom:**
-  - **Desktop:** Left-click & drag to paint/erase cells, right-click / middle-click / `Shift + Drag` to pan, mouse wheel to zoom toward the cursor.
-  - **Touch / Mobile:** Single-finger tap to toggle cells, single-finger drag to pan, two-finger pinch to zoom and pan simultaneously.
-- **Classic Patterns:** Insert Glider, LWSS, Blinker, Toad, Beacon, Pulsar, R-Pentomino, Acorn, or Gosper Glider Gun centered in the current viewport.
-- **Simulation Controls:** Start/Pause, single-step execution, adjustable speed (`1–60 FPS`), random region generator, clear board, and live stats (generation, living cells, zoom).
-- **Bilingual UI (DE / EN):** Instant language switching that also synchronizes `document.documentElement.lang`, `<title>`, and `<meta name="description">`.
+## Controls
+
+- **Desktop:** Left-click & drag to paint/erase cells · Right-click, middle-click, or `Shift + Drag` to pan · Mouse wheel to zoom toward the cursor.
+- **Touch:** Tap to toggle a cell · Single-finger drag to pan · Two-finger pinch to zoom and pan.
 - **Keyboard Shortcuts:**
   - `Space` — Start / Pause
-  - `N` or `→` — Advance one generation (when paused)
-  - `R` — Generate random cells
+  - `N` or `ArrowRight` — Advance one generation (when paused)
+  - `R` — Generate random region around the viewport center
   - `C` — Clear grid
 
-## Architecture & Technical Highlights
+## Embedding as a React Component
 
-- **Sparse State Representation (`src/game/infiniteGrid.ts`):** Living cells are stored in a `Set<string>` (`"x,y"` keys), and `stepInfiniteGrid` only evaluates neighbors of living cells (`O(living cells)` instead of scanning a full grid).
-- **Viewport Culling & HiDPI Canvas (`src/components/InfiniteLifeCanvas.tsx`):** Only cells and grid lines visible in the current viewport are drawn, scaled cleanly for `window.devicePixelRatio`.
-- **Responsive Coordinate Scaling (`src/game/gameFunctions.ts`):** Pointer and wheel coordinates are mapped from CSS pixels (`DOMRect`) to logical canvas coordinates so interactions stay pixel-accurate on viewports smaller than `900px`.
-- **Clean Separation:** Pure game logic and pattern definitions in `src/game/` are decoupled from React rendering and tested independently.
+Import the component and public types from `src/index.ts` (no global CSS is imported by the entry point):
 
-## Tech Stack
+```tsx
+import { GameOfLife, type Locale } from "./path/to/game-of-life/src";
 
-- **Frontend:** React 19, TypeScript, Vite, CSS Modules
-- **Testing & Linting:** Vitest, Oxlint
-- **Automation & CI:** Husky (`pre-commit` & `pre-push` hooks), GitHub Actions (`.github/workflows/ci.yml`)
-
-## Getting Started
-
-```bash
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Run linter
-npm run lint
-
-# Run unit tests
-npm test
-
-# Build for production
-npm run build
+export function EmbeddedDemo() {
+  return (
+    <GameOfLife
+      defaultLocale="en"
+      initialFps={15}
+      keyboardShortcuts="focused"
+      className="my-gol-theme"
+    />
+  );
+}
 ```
+
+### Props (`GameOfLifeProps`)
+
+| Prop                   | Type                                  | Default     | Description                                                          |
+| ---------------------- | ------------------------------------- | ----------- | -------------------------------------------------------------------- |
+| `width`                | `number`                              | `undefined` | Optional `max-width` in px; fills host container when omitted        |
+| `height`               | `number`                              | `undefined` | Optional fixed canvas height in px; responsive aspect ratio if unset |
+| `initialFps`           | `number`                              | `12`        | Initial simulation speed (`1–60`)                                    |
+| `locale`               | `"de" \| "en"`                        | `undefined` | Controlled locale                                                    |
+| `defaultLocale`        | `"de" \| "en"`                        | `"de"`      | Initial locale when uncontrolled                                     |
+| `onLocaleChange`       | `(locale: Locale) => void`            | `undefined` | Called when the user switches language                               |
+| `showLanguageSwitcher` | `boolean`                             | `true`      | Show or hide the built-in DE/EN switcher                             |
+| `keyboardShortcuts`    | `"focused" \| "global" \| "disabled"` | `"focused"` | Scope for keyboard shortcuts                                         |
+| `translations`         | `Partial<LifeCanvasTranslations>`     | `undefined` | Override individual UI labels                                        |
+| `className`            | `string`                              | `undefined` | Extra class applied to the root wrapper (useful for theming)         |
+
+### Theming with CSS Custom Properties
+
+All UI tokens in `GameOfLife.module.css` use the `--gol-*` prefix with built-in dark-theme fallbacks. Override any subset on a parent container or via `className`:
+
+```css
+.my-gol-theme {
+  --gol-accent: #38bdf8;
+  --gol-accent-bright: #7dd3fc;
+  --gol-primary-bg: #0369a1;
+  --gol-primary-bg-hover: #075985;
+  --gol-surface: rgba(15, 23, 42, 0.9);
+  --gol-radius: 14px;
+  --gol-canvas-aspect-ratio: 16 / 9;
+}
+```
+
+Available token groups:
+
+- **Surfaces & Borders:** `--gol-surface`, `--gol-surface-subtle`, `--gol-border`, `--gol-border-subtle`, `--gol-canvas-bg`
+- **Text & Typography:** `--gol-text`, `--gol-text-secondary`, `--gol-text-muted`, `--gol-font-family`, `--gol-font-mono`
+- **Controls & States:** `--gol-control-bg`, `--gol-control-bg-hover`, `--gol-control-border`, `--gol-control-border-hover`, `--gol-control-text`, `--gol-accent`, `--gol-accent-bright`, `--gol-accent-soft`, `--gol-primary-bg`, `--gol-primary-bg-hover`, `--gol-primary-text`, `--gol-running-bg`, `--gol-running-bg-hover`, `--gol-running-border`, `--gol-running-border-hover`, `--gol-running-text`
+- **Layout & Shape:** `--gol-radius`, `--gol-control-radius`, `--gol-canvas-shadow`, `--gol-canvas-aspect-ratio`, `--gol-canvas-min-height`, `--gol-canvas-max-height`
 
 ## Project Structure
 
 ```text
 src/
+├── canvas/
+│   ├── renderGrid.ts                 # Pure 2D canvas renderer & DPR buffer sync
+│   └── renderGrid.test.ts
 ├── components/
-│   ├── InfiniteLifeCanvas.tsx        # Canvas rendering, pointer/touch & keyboard controls
-│   └── InfiniteLifeCanvas.module.css # Responsive dark UI & toolbar styles
+│   ├── GameOfLife.tsx                # Public embeddable component
+│   ├── GameOfLife.module.css         # Scoped styles with --gol-* tokens
+│   ├── GameOfLife.test.tsx           # Integration tests
+│   ├── LifeCanvas.tsx                # Responsive HiDPI canvas wrapper
+│   ├── SimulationToolbar.tsx         # Start/Pause, Step, Random, Clear, Reset View
+│   ├── PatternPicker.tsx             # Pattern selector & insert action
+│   ├── SimulationStats.tsx           # Generation, live cell count, zoom
+│   └── LanguageSwitcher.tsx          # DE / EN toggle
 ├── game/
-│   ├── infiniteGrid.ts               # Sparse infinite grid & simulation step
-│   ├── gameFunctions.ts              # World <-> screen coordinate transforms
-│   ├── patterns.ts                   # Classic Game of Life patterns & helpers
-│   └── *.test.ts                     # Unit tests (Vitest)
+│   ├── infiniteGrid.ts               # Sparse grid step & CellKey helpers
+│   ├── viewport.ts                   # World <-> screen transforms, pan, zoom, resize
+│   ├── patterns.ts                   # Classic patterns & stamping helpers
+│   └── *.test.ts
+├── hooks/
+│   ├── useSimulation.ts              # Reducer + rAF delta-time loop
+│   ├── useCanvasInteraction.ts       # Pointer, touch, pinch, wheel & cursor state
+│   ├── useKeyboardShortcuts.ts       # Focus-scoped / global keyboard shortcuts
+│   ├── useElementSize.ts             # ResizeObserver container measurement
+│   ├── useControllableLocale.ts      # Controlled / uncontrolled locale hook
+│   └── *.test.ts
 ├── i18n/
-│   └── translations.ts               # DE / EN translations
-├── App.tsx                           # App shell, header & locale synchronization
+│   └── translations.ts               # DE / EN UI & standalone shell copy
+├── App.tsx                           # Standalone demo shell (metadata & legal footer)
+├── index.ts                          # Public entry point for embedding
 └── main.tsx
 ```
+
+## Local Development
+
+```bash
+npm install
+npm run dev
+```
+
+### Quality Checks
+
+```bash
+npm run format:check   # Prettier check
+npm run lint           # Oxlint (TypeScript, React, jsx-a11y, Vitest)
+npm test               # Vitest unit & Testing Library integration tests
+npm run build          # TypeScript project build + Vite production bundle
+```
+
+## Docker / Podman Deployment
+
+The repository includes a multi-stage `Dockerfile` (`node:22-alpine` → `nginxinc/nginx-unprivileged:1.27-alpine`), an Nginx config with gzip compression, long-lived asset caching, security headers, and a `/health` endpoint, plus `docker-compose.yml`:
+
+```bash
+# Build and start on http://localhost:8080
+docker compose up -d --build
+
+# Or use a custom host port
+PORT=3000 docker compose up -d --build
+```
+
+Works out of the box with both Docker and rootless Podman (`read_only: true` filesystem, non-root port `8080`).
+
+## License
+
+Licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE) for attribution details.
