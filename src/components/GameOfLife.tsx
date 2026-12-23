@@ -1,5 +1,5 @@
 import type React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { PATTERNS, type PatternId } from "../game/patterns";
 import {
   createCenteredViewport,
@@ -71,15 +71,17 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     isRunning,
     fps,
     toggleRunning,
-    step: advanceGeneration,
+    step,
     setCell,
     toggleCell,
     insertPattern,
     randomize,
-    clear: handleClear,
+    clear,
     setFps,
   } = useSimulation({ initialFps });
 
+  const hintId = useId();
+  const [statusAnnouncement, setStatusAnnouncement] = useState("");
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const initialSize = {
@@ -113,6 +115,16 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
   const [selectedPatternId, setSelectedPatternId] =
     useState<PatternId>("glider");
 
+  const handleToggleRunning = useCallback(() => {
+    setStatusAnnouncement(isRunning ? t.statusPaused : t.statusRunning);
+    toggleRunning();
+  }, [isRunning, t.statusPaused, t.statusRunning, toggleRunning]);
+
+  const handleStep = useCallback(() => {
+    step();
+    setStatusAnnouncement(t.statusStepped);
+  }, [step, t.statusStepped]);
+
   const handleInsertPattern = () => {
     const centerWorld = getViewportCenter(
       viewport,
@@ -121,6 +133,9 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     );
     const pattern = PATTERNS[selectedPatternId].cells;
     insertPattern(pattern, centerWorld);
+    setStatusAnnouncement(
+      `${t.statusPatternInserted}: ${t.patterns[selectedPatternId]}.`,
+    );
   };
 
   const handleRandomize = useCallback(() => {
@@ -130,18 +145,31 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
       canvasSize.height,
     );
     randomize({ center });
-  }, [viewport, canvasSize.width, canvasSize.height, randomize]);
+    setStatusAnnouncement(t.statusRandomized);
+  }, [
+    viewport,
+    canvasSize.width,
+    canvasSize.height,
+    randomize,
+    t.statusRandomized,
+  ]);
+
+  const handleClear = useCallback(() => {
+    clear();
+    setStatusAnnouncement(t.statusCleared);
+  }, [clear, t.statusCleared]);
 
   const handleResetView = useCallback(() => {
     setViewport(createCenteredViewport(canvasSize.width, canvasSize.height));
-  }, [canvasSize.width, canvasSize.height]);
+    setStatusAnnouncement(t.statusViewReset);
+  }, [canvasSize.width, canvasSize.height, t.statusViewReset]);
 
   useKeyboardShortcuts({
     mode: keyboardShortcuts,
     containerRef: wrapperRef,
     isRunning,
-    onToggleRunning: toggleRunning,
-    onStep: advanceGeneration,
+    onToggleRunning: handleToggleRunning,
+    onStep: handleStep,
     onClear: handleClear,
     onRandomize: handleRandomize,
   });
@@ -156,12 +184,16 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
       className={wrapperClassName}
       style={width !== undefined ? { maxWidth: width } : undefined}
     >
-      <div className={styles.toolbar}>
+      <div
+        className={styles.toolbar}
+        role="toolbar"
+        aria-label={t.controlsLabel}
+      >
         <div className={`${styles.toolbarRow} ${styles.toolbarRowTop}`}>
           <SimulationToolbar
             isRunning={isRunning}
-            onToggleRunning={toggleRunning}
-            onStep={advanceGeneration}
+            onToggleRunning={handleToggleRunning}
+            onStep={handleStep}
             onRandomize={handleRandomize}
             onClear={handleClear}
             onResetView={handleResetView}
@@ -201,6 +233,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
               min={MIN_FPS}
               max={MAX_FPS}
               value={fps}
+              aria-valuetext={`${fps} FPS`}
               onChange={(e) => setFps(Number(e.target.value))}
               className={styles.slider}
             />
@@ -230,9 +263,22 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
         setViewport={setViewport}
         setCell={setCell}
         toggleCell={toggleCell}
+        ariaLabel={t.canvasLabel}
+        ariaDescribedBy={hintId}
       />
 
-      <p className={styles.hint}>{t.hint}</p>
+      <p id={hintId} className={styles.hint}>
+        {t.hint}
+      </p>
+
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className={styles.srOnly}
+      >
+        {statusAnnouncement}
+      </div>
     </div>
   );
 };

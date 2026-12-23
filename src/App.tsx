@@ -3,8 +3,13 @@ import { GameOfLife } from "./components/GameOfLife";
 import { APP_TRANSLATIONS, type Locale } from "./i18n/translations";
 import "./App.css";
 
+type LegalSection = "imprint" | "privacy";
+
 function App() {
   const [locale, setLocale] = useState<Locale>("de");
+  const [openLegalSection, setOpenLegalSection] = useState<LegalSection | null>(
+    null,
+  );
   const t = APP_TRANSLATIONS[locale];
 
   useEffect(() => {
@@ -15,6 +20,10 @@ function App() {
       metaDesc.setAttribute("content", t.metaDescription);
     }
   }, [locale, t.documentTitle, t.metaDescription]);
+
+  const toggleLegalSection = (section: LegalSection) => {
+    setOpenLegalSection((prev) => (prev === section ? null : section));
+  };
 
   return (
     <main className="appMain">
@@ -29,6 +38,40 @@ function App() {
         onLocaleChange={setLocale}
         keyboardShortcuts="global"
       />
+
+      <footer className="appFooter">
+        <nav aria-label={t.footerNavLabel} className="appFooterNav">
+          <button
+            type="button"
+            className="appFooterLink"
+            aria-expanded={openLegalSection === "imprint"}
+            onClick={() => toggleLegalSection("imprint")}
+          >
+            {t.imprint}
+          </button>
+          <span className="appFooterDivider" aria-hidden="true">
+            ·
+          </span>
+          <button
+            type="button"
+            className="appFooterLink"
+            aria-expanded={openLegalSection === "privacy"}
+            onClick={() => toggleLegalSection("privacy")}
+          >
+            {t.privacy}
+          </button>
+        </nav>
+
+        {openLegalSection !== null && (
+          <section className="appLegalNotice" aria-live="polite">
+            <p className="appLegalText">
+              {openLegalSection === "imprint"
+                ? t.imprintNotice
+                : t.privacyNotice}
+            </p>
+          </section>
+        )}
+      </footer>
     </main>
   );
 }

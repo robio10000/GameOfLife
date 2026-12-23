@@ -23,6 +23,8 @@ export interface LifeCanvasProps {
   readonly setViewport: Dispatch<SetStateAction<ViewportState>>;
   readonly setCell: (key: CellKey, alive: boolean) => void;
   readonly toggleCell: (key: CellKey) => void;
+  readonly ariaLabel: string;
+  readonly ariaDescribedBy?: string;
 }
 
 export const LifeCanvas: React.FC<LifeCanvasProps> = ({
@@ -35,6 +37,8 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
   setViewport,
   setCell,
   toggleCell,
+  ariaLabel,
+  ariaDescribedBy,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dpr, setDpr] = useState<number>(() =>
@@ -113,6 +117,8 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
   return (
     <div
       ref={containerRef}
+      role="region"
+      aria-label={ariaLabel}
       className={styles.canvasContainer}
       style={
         fixedHeight !== undefined
@@ -122,6 +128,8 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     >
       <canvas
         ref={canvasRef}
+        aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
         tabIndex={0}
         {...canvasHandlers}
         className={

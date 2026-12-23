@@ -18,6 +18,15 @@ export interface LifeCanvasTranslations {
   zoom: string;
   hint: string;
   languageLabel: string;
+  controlsLabel: string;
+  canvasLabel: string;
+  statusRunning: string;
+  statusPaused: string;
+  statusStepped: string;
+  statusRandomized: string;
+  statusCleared: string;
+  statusViewReset: string;
+  statusPatternInserted: string;
 }
 
 export const SUPPORTED_LOCALES: readonly {
@@ -56,6 +65,15 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     zoom: "Zoom",
     hint: "Klicken / Ziehen: Zellen malen · Rechtsklick / Shift + Ziehen / Touch: Bewegen · Mausrad / Pinch: Zoom · Space / N / R / C",
     languageLabel: "Sprache wählen",
+    controlsLabel: "Simulationssteuerung",
+    canvasLabel: "Interaktives Spielfeld für Conways Game of Life",
+    statusRunning: "Simulation gestartet.",
+    statusPaused: "Simulation pausiert.",
+    statusStepped: "Eine Generation weitergeschaltet.",
+    statusRandomized: "Zufälliges Muster erzeugt.",
+    statusCleared: "Spielfeld geleert.",
+    statusViewReset: "Ansicht zentriert.",
+    statusPatternInserted: "Muster eingefügt",
   },
   en: {
     start: "Start",
@@ -83,6 +101,15 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     zoom: "Zoom",
     hint: "Click / Drag: Paint cells · Right / Shift + Drag / Touch: Pan · Scroll / Pinch: Zoom · Space / N / R / C",
     languageLabel: "Select language",
+    controlsLabel: "Simulation controls",
+    canvasLabel: "Interactive Conway's Game of Life grid",
+    statusRunning: "Simulation started.",
+    statusPaused: "Simulation paused.",
+    statusStepped: "Advanced one generation.",
+    statusRandomized: "Random pattern generated.",
+    statusCleared: "Grid cleared.",
+    statusViewReset: "View centered.",
+    statusPatternInserted: "Pattern inserted",
   },
 };
 
@@ -92,6 +119,11 @@ export interface AppTranslations {
   title: string;
   subtitle: string;
   rules: string;
+  footerNavLabel: string;
+  imprint: string;
+  privacy: string;
+  imprintNotice: string;
+  privacyNotice: string;
 }
 
 export const APP_TRANSLATIONS: Record<Locale, AppTranslations> = {
@@ -103,6 +135,13 @@ export const APP_TRANSLATIONS: Record<Locale, AppTranslations> = {
     subtitle: "Zellulärer Automat auf einem unendlichen Spielfeld",
     rules:
       "Regeln: Eine tote Zelle mit genau 3 Nachbarn wird lebendig · Eine lebende Zelle überlebt mit 2 oder 3 Nachbarn.",
+    footerNavLabel: "Rechtliche Hinweise",
+    imprint: "Impressum",
+    privacy: "Datenschutz (DSGVO)",
+    imprintNotice:
+      "Platzhalter für Impressumsangaben gemäß § 5 DDG (z. B. Name, Anschrift, Kontakt).",
+    privacyNotice:
+      "Diese Anwendung läuft vollständig lokal im Browser. Es werden keine personenbezogenen Daten gespeichert oder an Dritte übertragen.",
   },
   en: {
     documentTitle: "Conway's Game of Life — Infinite Grid",
@@ -112,5 +151,12 @@ export const APP_TRANSLATIONS: Record<Locale, AppTranslations> = {
     subtitle: "Cellular automaton on an infinite grid",
     rules:
       "Rules: A dead cell with exactly 3 neighbors becomes alive · A live cell survives with 2 or 3 neighbors.",
+    footerNavLabel: "Legal notices",
+    imprint: "Imprint",
+    privacy: "Privacy Policy (GDPR)",
+    imprintNotice:
+      "Placeholder for legal imprint details (e.g. operator name, address, contact).",
+    privacyNotice:
+      "This application runs entirely locally in your browser. No personal data is stored or transmitted to third parties.",
   },
 };
