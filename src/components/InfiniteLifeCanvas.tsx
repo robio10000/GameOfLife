@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { renderGrid, syncCanvasBackingBuffer } from "../canvas/renderGrid";
-import { cellKey, stepInfiniteGrid, type CellKey } from "../game/infiniteGrid";
+import { cellKey, type CellKey } from "../game/infiniteGrid";
 import {
   createCenteredViewport,
   getViewportCenter,
@@ -9,15 +9,8 @@ import {
   zoomViewportAt,
   type ViewportState,
 } from "../game/viewport";
-import {
-  createRandomRegion,
-  GLIDER_PATTERN,
-  PATTERN_IDS,
-  PATTERNS,
-  stampPattern,
-  stampPatternCentered,
-  type PatternId,
-} from "../game/patterns";
+import { PATTERN_IDS, PATTERNS, type PatternId } from "../game/patterns";
+import { useSimulation } from "../hooks/useSimulation";
 import {
   SUPPORTED_LOCALES,
   TRANSLATIONS,
@@ -61,15 +54,23 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     ...TRANSLATIONS[activeLocale],
     ...translations,
   };
-  const [aliveCells, setAliveCells] = useState<ReadonlySet<CellKey>>(() =>
-    stampPattern(new Set<CellKey>(), GLIDER_PATTERN, { x: 0, y: 0 }),
-  );
+  const {
+    cells: aliveCells,
+    generation,
+    isRunning,
+    fps,
+    toggleRunning,
+    step: advanceGeneration,
+    setCell,
+    toggleCell,
+    insertPattern,
+    randomize,
+    clear: handleClear,
+    setFps,
+  } = useSimulation({ initialFps });
   const [viewport, setViewport] = useState<ViewportState>(() =>
     createCenteredViewport(width, height),
   );
-  const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [fps, setFps] = useState<number>(initialFps);
-  const [generation, setGeneration] = useState<number>(0);
   const [selectedPatternId, setSelectedPatternId] =
     useState<PatternId>("glider");
 
@@ -104,19 +105,6 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     lastPinchCenterX: null,
     lastPinchCenterY: null,
   });
-
-  const advanceGeneration = useCallback(() => {
-    setAliveCells((prev) => stepInfiniteGrid(prev));
-    setGeneration((g) => g + 1);
-  }, []);
-
-  useEffect(() => {
-    if (!isRunning) return;
-
-    const intervalMs = Math.max(16, Math.round(1000 / fps));
-    const timerId = window.setInterval(advanceGeneration, intervalMs);
-    return () => window.clearInterval(timerId);
-  }, [isRunning, fps, advanceGeneration]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -213,15 +201,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         state.moved = false;
         state.suppressTap = false;
 
-        setAliveCells((prev) => {
-          const next = new Set(prev);
-          if (shouldAdd) {
-            next.add(key);
-          } else {
-            next.delete(key);
-          }
-          return next;
-        });
+        setCell(key, shouldAdd);
         return;
       }
 
@@ -325,19 +305,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
       if (key === state.lastPaintKey) return;
 
       state.lastPaintKey = key;
-      const shouldAdd = state.paintAlive;
-
-      setAliveCells((prev) => {
-        if (shouldAdd && prev.has(key)) return prev;
-        if (!shouldAdd && !prev.has(key)) return prev;
-        const next = new Set(prev);
-        if (shouldAdd) {
-          next.add(key);
-        } else {
-          next.delete(key);
-        }
-        return next;
-      });
+      setCell(key, state.paintAlive);
       return;
     }
 
@@ -391,16 +359,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         height,
       );
       const key = cellKey(worldCoord.x, worldCoord.y);
-
-      setAliveCells((prev) => {
-        const next = new Set(prev);
-        if (next.has(key)) {
-          next.delete(key);
-        } else {
-          next.add(key);
-        }
-        return next;
-      });
+      toggleCell(key);
     }
 
     if (activePointersRef.current.size === 1) {
@@ -449,33 +408,13 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
   const handleInsertPattern = () => {
     const centerWorld = getViewportCenter(viewport, width, height);
     const pattern = PATTERNS[selectedPatternId].cells;
-    setAliveCells((prev) => stampPatternCentered(prev, pattern, centerWorld));
+    insertPattern(pattern, centerWorld);
   };
 
   const handleRandomize = useCallback(() => {
-    setIsRunning(false);
-    setGeneration(0);
-    const { x: centerX, y: centerY } = getViewportCenter(
-      viewport,
-      width,
-      height,
-    );
-    setAliveCells(
-      createRandomRegion(
-        centerX - 25,
-        centerX + 25,
-        centerY - 20,
-        centerY + 20,
-        0.25,
-      ),
-    );
-  }, [viewport, width, height]);
-
-  const handleClear = useCallback(() => {
-    setIsRunning(false);
-    setGeneration(0);
-    setAliveCells(new Set<CellKey>());
-  }, []);
+    const center = getViewportCenter(viewport, width, height);
+    randomize({ center });
+  }, [viewport, width, height, randomize]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -493,7 +432,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
 
       if (event.code === "Space") {
         event.preventDefault();
-        setIsRunning((r) => !r);
+        toggleRunning();
       } else if (
         event.key === "ArrowRight" ||
         event.key === "n" ||
@@ -514,7 +453,13 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isRunning, advanceGeneration, handleClear, handleRandomize]);
+  }, [
+    isRunning,
+    toggleRunning,
+    advanceGeneration,
+    handleClear,
+    handleRandomize,
+  ]);
 
   return (
     <div className={styles.wrapper} style={{ maxWidth: width }}>
@@ -523,7 +468,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
           <div className={styles.btnGroup}>
             <button
               type="button"
-              onClick={() => setIsRunning((r) => !r)}
+              onClick={toggleRunning}
               className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
             >
               {isRunning ? t.pause : t.start}
