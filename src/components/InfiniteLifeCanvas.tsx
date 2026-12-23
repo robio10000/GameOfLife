@@ -1,15 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { renderGrid, syncCanvasBackingBuffer } from "../canvas/renderGrid";
-import { cellKey, type CellKey } from "../game/infiniteGrid";
 import {
   createCenteredViewport,
   getViewportCenter,
-  panViewport,
-  screenToWorld,
-  zoomViewportAt,
   type ViewportState,
 } from "../game/viewport";
 import { PATTERN_IDS, PATTERNS, type PatternId } from "../game/patterns";
+import { useCanvasInteraction } from "../hooks/useCanvasInteraction";
 import { useSimulation } from "../hooks/useSimulation";
 import {
   SUPPORTED_LOCALES,
@@ -75,35 +72,16 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     useState<PatternId>("glider");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const activePointersRef = useRef<
-    Map<number, { clientX: number; clientY: number }>
-  >(new Map());
-  const interactionRef = useRef<{
-    mode: "idle" | "pan" | "tap-candidate" | "pinch" | "paint";
-    startX: number;
-    startY: number;
-    lastX: number;
-    lastY: number;
-    moved: boolean;
-    suppressTap: boolean;
-    paintAlive: boolean;
-    lastPaintKey: CellKey | null;
-    lastPinchDist: number | null;
-    lastPinchCenterX: number | null;
-    lastPinchCenterY: number | null;
-  }>({
-    mode: "idle",
-    startX: 0,
-    startY: 0,
-    lastX: 0,
-    lastY: 0,
-    moved: false,
-    suppressTap: false,
-    paintAlive: true,
-    lastPaintKey: null,
-    lastPinchDist: null,
-    lastPinchCenterX: null,
-    lastPinchCenterY: null,
+
+  const canvasHandlers = useCanvasInteraction({
+    canvasRef,
+    width,
+    height,
+    viewport,
+    aliveCells,
+    setViewport,
+    setCell,
+    toggleCell,
   });
 
   useEffect(() => {
@@ -128,283 +106,6 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     renderGrid({ ctx, width, height, viewport, aliveCells });
   }, [aliveCells, viewport, width, height]);
 
-  const getCanvasScale = (rect: DOMRect) => ({
-    scaleX: rect.width > 0 ? width / rect.width : 1,
-    scaleY: rect.height > 0 ? height / rect.height : 1,
-  });
-
-  const handlePointerDown = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    try {
-      canvas.setPointerCapture(event.pointerId);
-    } catch {
-      // Ignore if pointer capture is unavailable
-    }
-
-    activePointersRef.current.set(event.pointerId, {
-      clientX: event.clientX,
-      clientY: event.clientY,
-    });
-
-    const state = interactionRef.current;
-
-    if (activePointersRef.current.size === 2) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dx = pts[1].clientX - pts[0].clientX;
-      const dy = pts[1].clientY - pts[0].clientY;
-      state.mode = "pinch";
-      state.suppressTap = true;
-      state.moved = true;
-      state.lastPinchDist = Math.hypot(dx, dy);
-      state.lastPinchCenterX = (pts[0].clientX + pts[1].clientX) / 2;
-      state.lastPinchCenterY = (pts[0].clientY + pts[1].clientY) / 2;
-      return;
-    }
-
-    if (activePointersRef.current.size === 1) {
-      const isMousePan =
-        event.pointerType !== "touch" &&
-        (event.button === 1 ||
-          event.button === 2 ||
-          (event.button === 0 && event.shiftKey));
-
-      if (isMousePan) {
-        event.preventDefault();
-        state.mode = "pan";
-        state.startX = event.clientX;
-        state.startY = event.clientY;
-        state.lastX = event.clientX;
-        state.lastY = event.clientY;
-        state.moved = false;
-        state.suppressTap = false;
-        return;
-      }
-
-      if (event.pointerType !== "touch" && event.button === 0) {
-        const rect = canvas.getBoundingClientRect();
-        const worldCoord = screenToWorld(
-          event.clientX,
-          event.clientY,
-          rect,
-          viewport,
-          width,
-          height,
-        );
-        const key = cellKey(worldCoord.x, worldCoord.y);
-        const shouldAdd = !aliveCells.has(key);
-
-        state.mode = "paint";
-        state.paintAlive = shouldAdd;
-        state.lastPaintKey = key;
-        state.moved = false;
-        state.suppressTap = false;
-
-        setCell(key, shouldAdd);
-        return;
-      }
-
-      if (event.pointerType === "touch") {
-        state.mode = "tap-candidate";
-        state.startX = event.clientX;
-        state.startY = event.clientY;
-        state.lastX = event.clientX;
-        state.lastY = event.clientY;
-        state.moved = false;
-        state.suppressTap = false;
-      }
-    }
-  };
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLCanvasElement>) => {
-    if (!activePointersRef.current.has(event.pointerId)) return;
-
-    activePointersRef.current.set(event.pointerId, {
-      clientX: event.clientX,
-      clientY: event.clientY,
-    });
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const state = interactionRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const { scaleX, scaleY } = getCanvasScale(rect);
-
-    if (state.mode === "pinch" && activePointersRef.current.size === 2) {
-      const pts = Array.from(activePointersRef.current.values());
-      const dx = pts[1].clientX - pts[0].clientX;
-      const dy = pts[1].clientY - pts[0].clientY;
-      const dist = Math.hypot(dx, dy);
-      const centerX = (pts[0].clientX + pts[1].clientX) / 2;
-      const centerY = (pts[0].clientY + pts[1].clientY) / 2;
-
-      const prevDist = state.lastPinchDist;
-      const prevCenterX = state.lastPinchCenterX;
-      const prevCenterY = state.lastPinchCenterY;
-
-      state.lastPinchDist = dist;
-      state.lastPinchCenterX = centerX;
-      state.lastPinchCenterY = centerY;
-
-      if (
-        prevDist &&
-        prevDist > 0 &&
-        prevCenterX !== null &&
-        prevCenterY !== null
-      ) {
-        const zoomFactor = dist / prevDist;
-        const localCenterX = (centerX - rect.left) * scaleX;
-        const localCenterY = (centerY - rect.top) * scaleY;
-        const panDxLogical = (centerX - prevCenterX) * scaleX;
-        const panDyLogical = (centerY - prevCenterY) * scaleY;
-
-        setViewport((prev) =>
-          zoomViewportAt(
-            panViewport(prev, panDxLogical, panDyLogical),
-            localCenterX,
-            localCenterY,
-            zoomFactor,
-          ),
-        );
-      }
-      return;
-    }
-
-    if (state.mode === "tap-candidate") {
-      const distFromStart = Math.hypot(
-        event.clientX - state.startX,
-        event.clientY - state.startY,
-      );
-
-      if (event.pointerType === "touch" && distFromStart > 6) {
-        state.mode = "pan";
-        state.moved = true;
-        state.lastX = event.clientX;
-        state.lastY = event.clientY;
-        return;
-      }
-
-      if (distFromStart > 4) {
-        state.moved = true;
-      }
-      return;
-    }
-
-    if (state.mode === "paint") {
-      const worldCoord = screenToWorld(
-        event.clientX,
-        event.clientY,
-        rect,
-        viewport,
-        width,
-        height,
-      );
-      const key = cellKey(worldCoord.x, worldCoord.y);
-      if (key === state.lastPaintKey) return;
-
-      state.lastPaintKey = key;
-      setCell(key, state.paintAlive);
-      return;
-    }
-
-    if (state.mode === "pan") {
-      const dxLogical = (event.clientX - state.lastX) * scaleX;
-      const dyLogical = (event.clientY - state.lastY) * scaleY;
-
-      if (Math.abs(dxLogical) > 1 || Math.abs(dyLogical) > 1) {
-        state.moved = true;
-      }
-
-      state.lastX = event.clientX;
-      state.lastY = event.clientY;
-
-      setViewport((prev) => panViewport(prev, dxLogical, dyLogical));
-    }
-  };
-
-  const finishPointer = (
-    event: React.PointerEvent<HTMLCanvasElement>,
-    isCancel: boolean,
-  ) => {
-    const canvas = canvasRef.current;
-    if (canvas && canvas.hasPointerCapture(event.pointerId)) {
-      try {
-        canvas.releasePointerCapture(event.pointerId);
-      } catch {
-        // Ignore if already released
-      }
-    }
-
-    activePointersRef.current.delete(event.pointerId);
-    const state = interactionRef.current;
-
-    if (
-      !isCancel &&
-      state.mode === "tap-candidate" &&
-      !state.moved &&
-      !state.suppressTap &&
-      (event.button === 0 || event.pointerType === "touch") &&
-      !event.shiftKey &&
-      canvas
-    ) {
-      const rect = canvas.getBoundingClientRect();
-      const worldCoord = screenToWorld(
-        event.clientX,
-        event.clientY,
-        rect,
-        viewport,
-        width,
-        height,
-      );
-      const key = cellKey(worldCoord.x, worldCoord.y);
-      toggleCell(key);
-    }
-
-    if (activePointersRef.current.size === 1) {
-      const remaining = Array.from(activePointersRef.current.values())[0];
-      state.mode = "pan";
-      state.suppressTap = true;
-      state.lastX = remaining.clientX;
-      state.lastY = remaining.clientY;
-      state.lastPinchDist = null;
-      state.lastPinchCenterX = null;
-      state.lastPinchCenterY = null;
-      return;
-    }
-
-    if (activePointersRef.current.size === 0) {
-      state.mode = "idle";
-      state.moved = false;
-      state.suppressTap = false;
-      state.lastPaintKey = null;
-      state.lastPinchDist = null;
-      state.lastPinchCenterX = null;
-      state.lastPinchCenterY = null;
-    }
-  };
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = rect.width > 0 ? width / rect.width : 1;
-      const scaleY = rect.height > 0 ? height / rect.height : 1;
-      const localX = (event.clientX - rect.left) * scaleX;
-      const localY = (event.clientY - rect.top) * scaleY;
-
-      const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-      setViewport((prev) => zoomViewportAt(prev, localX, localY, zoomFactor));
-    };
-
-    canvas.addEventListener("wheel", onWheel, { passive: false });
-    return () => canvas.removeEventListener("wheel", onWheel);
-  }, [width, height]);
-
   const handleInsertPattern = () => {
     const centerWorld = getViewportCenter(viewport, width, height);
     const pattern = PATTERNS[selectedPatternId].cells;
@@ -415,6 +116,31 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     const center = getViewportCenter(viewport, width, height);
     randomize({ center });
   }, [viewport, width, height, randomize]);
+
+  // Keep shortcut callbacks in a ref so pan/zoom never re-registers the global listener
+  const shortcutRef = useRef({
+    isRunning,
+    toggleRunning,
+    advanceGeneration,
+    handleClear,
+    handleRandomize,
+  });
+
+  useEffect(() => {
+    shortcutRef.current = {
+      isRunning,
+      toggleRunning,
+      advanceGeneration,
+      handleClear,
+      handleRandomize,
+    };
+  }, [
+    isRunning,
+    toggleRunning,
+    advanceGeneration,
+    handleClear,
+    handleRandomize,
+  ]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -430,36 +156,31 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         return;
       }
 
+      const actions = shortcutRef.current;
       if (event.code === "Space") {
         event.preventDefault();
-        toggleRunning();
+        actions.toggleRunning();
       } else if (
         event.key === "ArrowRight" ||
         event.key === "n" ||
         event.key === "N"
       ) {
-        if (!isRunning) {
+        if (!actions.isRunning) {
           event.preventDefault();
-          advanceGeneration();
+          actions.advanceGeneration();
         }
       } else if (event.key === "c" || event.key === "C") {
         event.preventDefault();
-        handleClear();
+        actions.handleClear();
       } else if (event.key === "r" || event.key === "R") {
         event.preventDefault();
-        handleRandomize();
+        actions.handleRandomize();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    isRunning,
-    toggleRunning,
-    advanceGeneration,
-    handleClear,
-    handleRandomize,
-  ]);
+  }, []);
 
   return (
     <div className={styles.wrapper} style={{ maxWidth: width }}>
@@ -579,15 +300,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         </div>
       </div>
 
-      <canvas
-        ref={canvasRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => finishPointer(e, false)}
-        onPointerCancel={(e) => finishPointer(e, true)}
-        onContextMenu={(e) => e.preventDefault()}
-        className={styles.canvas}
-      />
+      <canvas ref={canvasRef} {...canvasHandlers} className={styles.canvas} />
 
       <p className={styles.hint}>{t.hint}</p>
     </div>
