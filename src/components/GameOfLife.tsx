@@ -9,6 +9,10 @@ import {
 } from "../game/viewport";
 import { useControllableLocale } from "../hooks/useControllableLocale";
 import { useElementSize } from "../hooks/useElementSize";
+import {
+  useKeyboardShortcuts,
+  type KeyboardShortcutsMode,
+} from "../hooks/useKeyboardShortcuts";
 import { MAX_FPS, MIN_FPS, useSimulation } from "../hooks/useSimulation";
 import {
   TRANSLATIONS,
@@ -30,6 +34,7 @@ export interface GameOfLifeProps {
   readonly defaultLocale?: Locale;
   readonly onLocaleChange?: (locale: Locale) => void;
   readonly showLanguageSwitcher?: boolean;
+  readonly keyboardShortcuts?: KeyboardShortcutsMode;
   readonly translations?: Partial<LifeCanvasTranslations>;
   readonly className?: string;
 }
@@ -45,6 +50,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
   defaultLocale = "de",
   onLocaleChange,
   showLanguageSwitcher = true,
+  keyboardShortcuts = "focused",
   translations,
   className,
 }) => {
@@ -74,6 +80,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     setFps,
   } = useSimulation({ initialFps });
 
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const initialSize = {
     width: width ?? DEFAULT_FALLBACK_WIDTH,
@@ -125,70 +132,19 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     randomize({ center });
   }, [viewport, canvasSize.width, canvasSize.height, randomize]);
 
-  // Keep shortcut callbacks in a ref so pan/zoom never re-registers the global listener
-  const shortcutRef = useRef({
+  const handleResetView = useCallback(() => {
+    setViewport(createCenteredViewport(canvasSize.width, canvasSize.height));
+  }, [canvasSize.width, canvasSize.height]);
+
+  useKeyboardShortcuts({
+    mode: keyboardShortcuts,
+    containerRef: wrapperRef,
     isRunning,
-    toggleRunning,
-    advanceGeneration,
-    handleClear,
-    handleRandomize,
+    onToggleRunning: toggleRunning,
+    onStep: advanceGeneration,
+    onClear: handleClear,
+    onRandomize: handleRandomize,
   });
-
-  useEffect(() => {
-    shortcutRef.current = {
-      isRunning,
-      toggleRunning,
-      advanceGeneration,
-      handleClear,
-      handleRandomize,
-    };
-  }, [
-    isRunning,
-    toggleRunning,
-    advanceGeneration,
-    handleClear,
-    handleRandomize,
-  ]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLSelectElement ||
-        target instanceof HTMLTextAreaElement ||
-        (target instanceof HTMLButtonElement && event.code === "Space")
-      ) {
-        return;
-      }
-
-      const actions = shortcutRef.current;
-      if (event.code === "Space") {
-        event.preventDefault();
-        actions.toggleRunning();
-      } else if (
-        event.key === "ArrowRight" ||
-        event.key === "n" ||
-        event.key === "N"
-      ) {
-        if (!actions.isRunning) {
-          event.preventDefault();
-          actions.advanceGeneration();
-        }
-      } else if (event.key === "c" || event.key === "C") {
-        event.preventDefault();
-        actions.handleClear();
-      } else if (event.key === "r" || event.key === "R") {
-        event.preventDefault();
-        actions.handleRandomize();
-      }
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
 
   const wrapperClassName = className
     ? `${styles.wrapper} ${className}`
@@ -196,6 +152,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
 
   return (
     <div
+      ref={wrapperRef}
       className={wrapperClassName}
       style={width !== undefined ? { maxWidth: width } : undefined}
     >
@@ -207,12 +164,14 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
             onStep={advanceGeneration}
             onRandomize={handleRandomize}
             onClear={handleClear}
+            onResetView={handleResetView}
             labels={{
               start: t.start,
               pause: t.pause,
               step: t.step,
               random: t.random,
               clear: t.clear,
+              resetView: t.resetView,
             }}
           />
 

@@ -1,6 +1,7 @@
 import {
   useEffect,
   useRef,
+  useState,
   type Dispatch,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
@@ -123,6 +124,22 @@ export interface CanvasInteractionHandlers {
   readonly onContextMenu: (event: ReactMouseEvent<HTMLCanvasElement>) => void;
 }
 
+export type CanvasCursorMode = "crosshair" | "grab" | "grabbing";
+
+export function resolveCanvasCursor(
+  isPanning: boolean,
+  isShiftPressed: boolean,
+): CanvasCursorMode {
+  if (isPanning) return "grabbing";
+  if (isShiftPressed) return "grab";
+  return "crosshair";
+}
+
+export interface CanvasInteractionResult {
+  readonly handlers: CanvasInteractionHandlers;
+  readonly cursor: CanvasCursorMode;
+}
+
 export function useCanvasInteraction({
   canvasRef,
   width,
@@ -132,9 +149,39 @@ export function useCanvasInteraction({
   setViewport,
   setCell,
   toggleCell,
-}: UseCanvasInteractionOptions): CanvasInteractionHandlers {
+}: UseCanvasInteractionOptions): CanvasInteractionResult {
   const activePointersRef = useRef<Map<number, PointerPosition>>(new Map());
   const interactionRef = useRef<InteractionState>({ mode: "idle" });
+  const [isPanning, setIsPanning] = useState(false);
+  const [isShiftPressed, setIsShiftPressed] = useState(false);
+
+  const setInteraction = (next: InteractionState) => {
+    const wasPanning = interactionRef.current.mode === "pan";
+    const nextPanning = next.mode === "pan";
+    interactionRef.current = next;
+    if (wasPanning !== nextPanning) {
+      setIsPanning(nextPanning);
+    }
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Shift") setIsShiftPressed(true);
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      if (event.key === "Shift") setIsShiftPressed(false);
+    };
+    const onBlur = () => setIsShiftPressed(false);
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -160,6 +207,9 @@ export function useCanvasInteraction({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Move focus into the component without scrolling the host page
+    canvas.focus({ preventScroll: true });
+
     try {
       canvas.setPointerCapture(event.pointerId);
     } catch {
@@ -174,12 +224,12 @@ export function useCanvasInteraction({
     if (activePointersRef.current.size === 2) {
       const [first, second] = Array.from(activePointersRef.current.values());
       const { dist, centerX, centerY } = computePinchGeometry(first, second);
-      interactionRef.current = {
+      setInteraction({
         mode: "pinch",
         lastDist: dist,
         lastCenterX: centerX,
         lastCenterY: centerY,
-      };
+      });
       return;
     }
 
@@ -187,11 +237,11 @@ export function useCanvasInteraction({
 
     if (isMousePanGesture(event)) {
       event.preventDefault();
-      interactionRef.current = {
+      setInteraction({
         mode: "pan",
         lastX: event.clientX,
         lastY: event.clientY,
-      };
+      });
       return;
     }
 
@@ -208,21 +258,21 @@ export function useCanvasInteraction({
       const key = cellKey(worldCoord.x, worldCoord.y);
       const shouldAdd = !aliveCells.has(key);
 
-      interactionRef.current = {
+      setInteraction({
         mode: "paint",
         paintAlive: shouldAdd,
         lastPaintKey: key,
-      };
+      });
       setCell(key, shouldAdd);
       return;
     }
 
     if (event.pointerType === "touch") {
-      interactionRef.current = {
+      setInteraction({
         mode: "tapCandidate",
         startX: event.clientX,
         startY: event.clientY,
-      };
+      });
     }
   };
 
@@ -238,10 +288,8 @@ export function useCanvasInteraction({
     if (state.mode === "idle") return;
 
     if (state.mode === "tapCandidate") {
-      interactionRef.current = transitionTapCandidateOnMove(
-        state,
-        event.clientX,
-        event.clientY,
+      setInteraction(
+        transitionTapCandidateOnMove(state, event.clientX, event.clientY),
       );
       return;
     }
@@ -256,12 +304,12 @@ export function useCanvasInteraction({
       const [first, second] = Array.from(activePointersRef.current.values());
       const { dist, centerX, centerY } = computePinchGeometry(first, second);
 
-      interactionRef.current = {
+      setInteraction({
         mode: "pinch",
         lastDist: dist,
         lastCenterX: centerX,
         lastCenterY: centerY,
-      };
+      });
 
       if (state.lastDist > 0 && dist > 0) {
         const { scaleX, scaleY } = getCanvasScale(rect, width, height);
@@ -295,10 +343,10 @@ export function useCanvasInteraction({
       const key = cellKey(worldCoord.x, worldCoord.y);
       if (key === state.lastPaintKey) return;
 
-      interactionRef.current = {
+      setInteraction({
         ...state,
         lastPaintKey: key,
-      };
+      });
       setCell(key, state.paintAlive);
       return;
     }
@@ -308,11 +356,11 @@ export function useCanvasInteraction({
       const dxLogical = (event.clientX - state.lastX) * scaleX;
       const dyLogical = (event.clientY - state.lastY) * scaleY;
 
-      interactionRef.current = {
+      setInteraction({
         mode: "pan",
         lastX: event.clientX,
         lastY: event.clientY,
-      };
+      });
       setViewport((prev) => panViewport(prev, dxLogical, dyLogical));
     }
   };
@@ -348,24 +396,27 @@ export function useCanvasInteraction({
 
     if (activePointersRef.current.size === 1) {
       const [remaining] = Array.from(activePointersRef.current.values());
-      interactionRef.current = {
+      setInteraction({
         mode: "pan",
         lastX: remaining.clientX,
         lastY: remaining.clientY,
-      };
+      });
       return;
     }
 
     if (activePointersRef.current.size === 0) {
-      interactionRef.current = { mode: "idle" };
+      setInteraction({ mode: "idle" });
     }
   };
 
   return {
-    onPointerDown,
-    onPointerMove,
-    onPointerUp: (event) => finishPointer(event, false),
-    onPointerCancel: (event) => finishPointer(event, true),
-    onContextMenu: (event) => event.preventDefault(),
+    handlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp: (event) => finishPointer(event, false),
+      onPointerCancel: (event) => finishPointer(event, true),
+      onContextMenu: (event) => event.preventDefault(),
+    },
+    cursor: resolveCanvasCursor(isPanning, isShiftPressed),
   };
 }

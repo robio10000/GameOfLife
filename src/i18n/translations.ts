@@ -11,6 +11,7 @@ export interface LifeCanvasTranslations {
   patterns: Record<PatternId, string>;
   random: string;
   clear: string;
+  resetView: string;
   speed: string;
   generation: string;
   cells: string;
@@ -48,11 +49,12 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     },
     random: "Zufall",
     clear: "Leeren",
+    resetView: "Zentrieren",
     speed: "Tempo",
     generation: "Gen",
     cells: "Zellen",
     zoom: "Zoom",
-    hint: "Linksklick: Zelle umschalten · Rechtsklick / Mittelklick / Shift + Ziehen: Bewegen · Mausrad: Zoom auf Cursor",
+    hint: "Klicken / Ziehen: Zellen malen · Rechtsklick / Shift + Ziehen / Touch: Bewegen · Mausrad / Pinch: Zoom · Space / N / R / C",
     languageLabel: "Sprache wählen",
   },
   en: {
@@ -74,6 +76,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     },
     random: "Random",
     clear: "Clear",
+    resetView: "Reset View",
     speed: "Speed",
     generation: "Gen",
     cells: "Cells",

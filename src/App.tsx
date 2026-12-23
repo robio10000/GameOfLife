@@ -24,7 +24,11 @@ function App() {
         <p className="appRules">{t.rules}</p>
       </header>
 
-      <GameOfLife locale={locale} onLocaleChange={setLocale} />
+      <GameOfLife
+        locale={locale}
+        onLocaleChange={setLocale}
+        keyboardShortcuts="global"
+      />
     </main>
   );
 }

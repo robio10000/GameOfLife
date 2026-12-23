@@ -3,6 +3,7 @@ import {
   computePinchGeometry,
   getCanvasScale,
   isMousePanGesture,
+  resolveCanvasCursor,
   TOUCH_PAN_THRESHOLD_PX,
   transitionTapCandidateOnMove,
 } from "./useCanvasInteraction";
@@ -67,5 +68,12 @@ describe("useCanvasInteraction helpers", () => {
       lastX: 100 + TOUCH_PAN_THRESHOLD_PX + 1,
       lastY: 100,
     });
+  });
+
+  it("resolves canvas cursor based on panning and Shift modifier state", () => {
+    expect(resolveCanvasCursor(false, false)).toBe("crosshair");
+    expect(resolveCanvasCursor(false, true)).toBe("grab");
+    expect(resolveCanvasCursor(true, false)).toBe("grabbing");
+    expect(resolveCanvasCursor(true, true)).toBe("grabbing");
   });
 });

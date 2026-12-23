@@ -1,4 +1,5 @@
 export { GameOfLife, type GameOfLifeProps } from "./components/GameOfLife";
+export type { KeyboardShortcutsMode } from "./hooks/useKeyboardShortcuts";
 export {
   PATTERN_IDS,
   PATTERNS,

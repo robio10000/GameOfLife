@@ -58,7 +58,7 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, [dpr]);
 
-  const canvasHandlers = useCanvasInteraction({
+  const { handlers: canvasHandlers, cursor } = useCanvasInteraction({
     canvasRef,
     width,
     height,
@@ -103,6 +103,13 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     renderGrid({ ctx, width, height, viewport, aliveCells });
   }, [aliveCells, viewport, width, height]);
 
+  const cursorClassName =
+    cursor === "grabbing"
+      ? styles.canvasGrabbing
+      : cursor === "grab"
+        ? styles.canvasGrab
+        : "";
+
   return (
     <div
       ref={containerRef}
@@ -113,7 +120,16 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
           : undefined
       }
     >
-      <canvas ref={canvasRef} {...canvasHandlers} className={styles.canvas} />
+      <canvas
+        ref={canvasRef}
+        tabIndex={0}
+        {...canvasHandlers}
+        className={
+          cursorClassName
+            ? `${styles.canvas} ${cursorClassName}`
+            : styles.canvas
+        }
+      />
     </div>
   );
 };
