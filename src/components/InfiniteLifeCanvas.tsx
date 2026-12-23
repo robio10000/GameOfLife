@@ -1,16 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  cellKey,
-  parseCellKey,
-  stepInfiniteGrid,
-  type CellKey,
-} from "../game/infiniteGrid";
+import { renderGrid, syncCanvasBackingBuffer } from "../canvas/renderGrid";
+import { cellKey, stepInfiniteGrid, type CellKey } from "../game/infiniteGrid";
 import {
   createCenteredViewport,
   getViewportCenter,
   panViewport,
   screenToWorld,
-  worldToScreen,
   zoomViewportAt,
   type ViewportState,
 } from "../game/viewport";
@@ -127,61 +122,22 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    canvas.style.aspectRatio = `${width} / ${height}`;
+    syncCanvasBackingBuffer(
+      canvas,
+      width,
+      height,
+      window.devicePixelRatio || 1,
+    );
+  }, [width, height]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, width, height);
-
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(0, 0, width, height);
-
-    if (viewport.cellSize >= 8) {
-      ctx.strokeStyle = "#1e293b";
-      ctx.lineWidth = 1;
-
-      const startWorldX = Math.floor(viewport.offsetX);
-      const endWorldX = Math.ceil(viewport.offsetX + width / viewport.cellSize);
-      const startWorldY = Math.floor(viewport.offsetY);
-      const endWorldY = Math.ceil(
-        viewport.offsetY + height / viewport.cellSize,
-      );
-
-      ctx.beginPath();
-      for (let wx = startWorldX; wx <= endWorldX; wx++) {
-        const { px } = worldToScreen(wx, 0, viewport);
-        const snappedX = Math.round(px) + 0.5;
-        ctx.moveTo(snappedX, 0);
-        ctx.lineTo(snappedX, height);
-      }
-      for (let wy = startWorldY; wy <= endWorldY; wy++) {
-        const { py } = worldToScreen(0, wy, viewport);
-        const snappedY = Math.round(py) + 0.5;
-        ctx.moveTo(0, snappedY);
-        ctx.lineTo(width, snappedY);
-      }
-      ctx.stroke();
-    }
-
-    ctx.fillStyle = "#22c55e";
-    const gap = viewport.cellSize >= 6 ? 1 : 0;
-    const drawSize = Math.max(1, viewport.cellSize - gap);
-
-    for (const key of aliveCells) {
-      const { x: wx, y: wy } = parseCellKey(key);
-
-      const { px, py } = worldToScreen(wx, wy, viewport);
-      if (px + drawSize < 0 || py + drawSize < 0 || px > width || py > height) {
-        continue;
-      }
-
-      ctx.fillRect(px, py, drawSize, drawSize);
-    }
+    renderGrid({ ctx, width, height, viewport, aliveCells });
   }, [aliveCells, viewport, width, height]);
 
   const getCanvasScale = (rect: DOMRect) => ({
