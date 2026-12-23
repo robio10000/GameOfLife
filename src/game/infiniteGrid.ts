@@ -1,25 +1,23 @@
+export type CellKey = `${number},${number}`;
+
 export interface CellCoord {
-  x: number;
-  y: number;
+  readonly x: number;
+  readonly y: number;
 }
 
-export interface ViewportState {
-  offsetX: number; // World-X upper left
-  offsetY: number; // World-Y upper left
-  cellSize: number; // Pixels per cell (zoom)
-}
-
-export function cellKey(x: number, y: number): string {
+export function cellKey(x: number, y: number): CellKey {
   return `${x},${y}`;
 }
 
-export function parseCellKey(key: string): CellCoord {
+export function parseCellKey(key: CellKey): CellCoord {
   const [xStr, yStr] = key.split(",");
   return { x: Number(xStr), y: Number(yStr) };
 }
 
-export function stepInfiniteGrid(aliveCells: Set<string>): Set<string> {
-  const neighborCounts = new Map<string, number>();
+export function stepInfiniteGrid(
+  aliveCells: ReadonlySet<CellKey>,
+): Set<CellKey> {
+  const neighborCounts = new Map<CellKey, number>();
 
   for (const key of aliveCells) {
     const { x, y } = parseCellKey(key);
@@ -33,7 +31,7 @@ export function stepInfiniteGrid(aliveCells: Set<string>): Set<string> {
     }
   }
 
-  const nextAlive = new Set<string>();
+  const nextAlive = new Set<CellKey>();
 
   for (const [key, count] of neighborCounts.entries()) {
     const isAlive = aliveCells.has(key);

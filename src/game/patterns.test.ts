@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cellKey } from "./infiniteGrid";
+import { cellKey, type CellKey } from "./infiniteGrid";
 import {
   BLINKER_PATTERN,
   createRandomRegion,
@@ -29,7 +29,7 @@ describe("patterns", () => {
   });
 
   it("centers a pattern around the given coordinate", () => {
-    const next = stampPatternCentered(new Set<string>(), BLINKER_PATTERN, {
+    const next = stampPatternCentered(new Set<CellKey>(), BLINKER_PATTERN, {
       x: 0,
       y: 0,
     });

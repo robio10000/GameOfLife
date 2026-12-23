@@ -1,10 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { screenToWorld, worldToScreen } from "../game/gameFunctions";
 import {
   cellKey,
+  parseCellKey,
   stepInfiniteGrid,
-  type ViewportState,
+  type CellKey,
 } from "../game/infiniteGrid";
+import {
+  createCenteredViewport,
+  getViewportCenter,
+  panViewport,
+  screenToWorld,
+  worldToScreen,
+  zoomViewportAt,
+  type ViewportState,
+} from "../game/viewport";
 import {
   createRandomRegion,
   GLIDER_PATTERN,
@@ -33,9 +42,6 @@ interface InfiniteLifeCanvasProps {
   translations?: Partial<LifeCanvasTranslations>;
 }
 
-const MIN_CELL_SIZE = 4;
-const MAX_CELL_SIZE = 48;
-
 export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
   width = 900,
   height = 560,
@@ -60,14 +66,12 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     ...TRANSLATIONS[activeLocale],
     ...translations,
   };
-  const [aliveCells, setAliveCells] = useState<Set<string>>(() =>
-    stampPattern(new Set<string>(), GLIDER_PATTERN, { x: 0, y: 0 }),
+  const [aliveCells, setAliveCells] = useState<ReadonlySet<CellKey>>(() =>
+    stampPattern(new Set<CellKey>(), GLIDER_PATTERN, { x: 0, y: 0 }),
   );
-  const [viewport, setViewport] = useState<ViewportState>(() => ({
-    offsetX: -Math.floor(width / (2 * 16)),
-    offsetY: -Math.floor(height / (2 * 16)),
-    cellSize: 16,
-  }));
+  const [viewport, setViewport] = useState<ViewportState>(() =>
+    createCenteredViewport(width, height),
+  );
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [fps, setFps] = useState<number>(initialFps);
   const [generation, setGeneration] = useState<number>(0);
@@ -87,7 +91,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     moved: boolean;
     suppressTap: boolean;
     paintAlive: boolean;
-    lastPaintKey: string | null;
+    lastPaintKey: CellKey | null;
     lastPinchDist: number | null;
     lastPinchCenterX: number | null;
     lastPinchCenterY: number | null;
@@ -169,9 +173,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
     const drawSize = Math.max(1, viewport.cellSize - gap);
 
     for (const key of aliveCells) {
-      const [xStr, yStr] = key.split(",");
-      const wx = Number(xStr);
-      const wy = Number(yStr);
+      const { x: wx, y: wy } = parseCellKey(key);
 
       const { px, py } = worldToScreen(wx, wy, viewport);
       if (px + drawSize < 0 || py + drawSize < 0 || px > width || py > height) {
@@ -322,26 +324,14 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         const panDxLogical = (centerX - prevCenterX) * scaleX;
         const panDyLogical = (centerY - prevCenterY) * scaleY;
 
-        setViewport((prev) => {
-          const worldBeforeX =
-            prev.offsetX + (localCenterX - panDxLogical) / prev.cellSize;
-          const worldBeforeY =
-            prev.offsetY + (localCenterY - panDyLogical) / prev.cellSize;
-
-          const nextCellSize = Math.min(
-            MAX_CELL_SIZE,
-            Math.max(
-              MIN_CELL_SIZE,
-              Number((prev.cellSize * zoomFactor).toFixed(2)),
-            ),
-          );
-
-          return {
-            cellSize: nextCellSize,
-            offsetX: worldBeforeX - localCenterX / nextCellSize,
-            offsetY: worldBeforeY - localCenterY / nextCellSize,
-          };
-        });
+        setViewport((prev) =>
+          zoomViewportAt(
+            panViewport(prev, panDxLogical, panDyLogical),
+            localCenterX,
+            localCenterY,
+            zoomFactor,
+          ),
+        );
       }
       return;
     }
@@ -406,11 +396,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
       state.lastX = event.clientX;
       state.lastY = event.clientY;
 
-      setViewport((prev) => ({
-        ...prev,
-        offsetX: prev.offsetX - dxLogical / prev.cellSize,
-        offsetY: prev.offsetY - dyLogical / prev.cellSize,
-      }));
+      setViewport((prev) => panViewport(prev, dxLogical, dyLogical));
     }
   };
 
@@ -496,27 +482,8 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
       const localX = (event.clientX - rect.left) * scaleX;
       const localY = (event.clientY - rect.top) * scaleY;
 
-      setViewport((prev) => {
-        const worldBeforeX = prev.offsetX + localX / prev.cellSize;
-        const worldBeforeY = prev.offsetY + localY / prev.cellSize;
-
-        const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
-        const nextCellSize = Math.min(
-          MAX_CELL_SIZE,
-          Math.max(
-            MIN_CELL_SIZE,
-            Number((prev.cellSize * zoomFactor).toFixed(2)),
-          ),
-        );
-
-        if (nextCellSize === prev.cellSize) return prev;
-
-        return {
-          cellSize: nextCellSize,
-          offsetX: worldBeforeX - localX / nextCellSize,
-          offsetY: worldBeforeY - localY / nextCellSize,
-        };
-      });
+      const zoomFactor = event.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setViewport((prev) => zoomViewportAt(prev, localX, localY, zoomFactor));
     };
 
     canvas.addEventListener("wheel", onWheel, { passive: false });
@@ -524,10 +491,7 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
   }, [width, height]);
 
   const handleInsertPattern = () => {
-    const centerWorld = {
-      x: Math.floor(viewport.offsetX + width / (2 * viewport.cellSize)),
-      y: Math.floor(viewport.offsetY + height / (2 * viewport.cellSize)),
-    };
+    const centerWorld = getViewportCenter(viewport, width, height);
     const pattern = PATTERNS[selectedPatternId].cells;
     setAliveCells((prev) => stampPatternCentered(prev, pattern, centerWorld));
   };
@@ -535,11 +499,10 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
   const handleRandomize = useCallback(() => {
     setIsRunning(false);
     setGeneration(0);
-    const centerX = Math.floor(
-      viewport.offsetX + width / (2 * viewport.cellSize),
-    );
-    const centerY = Math.floor(
-      viewport.offsetY + height / (2 * viewport.cellSize),
+    const { x: centerX, y: centerY } = getViewportCenter(
+      viewport,
+      width,
+      height,
     );
     setAliveCells(
       createRandomRegion(
@@ -550,12 +513,12 @@ export const InfiniteLifeCanvas: React.FC<InfiniteLifeCanvasProps> = ({
         0.25,
       ),
     );
-  }, [viewport.offsetX, viewport.offsetY, viewport.cellSize, width, height]);
+  }, [viewport, width, height]);
 
   const handleClear = useCallback(() => {
     setIsRunning(false);
     setGeneration(0);
-    setAliveCells(new Set<string>());
+    setAliveCells(new Set<CellKey>());
   }, []);
 
   useEffect(() => {

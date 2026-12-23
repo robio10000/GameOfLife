@@ -1,4 +1,4 @@
-import { cellKey, type CellCoord } from "./infiniteGrid";
+import { cellKey, type CellCoord, type CellKey } from "./infiniteGrid";
 
 export type PatternId =
   | "glider"
@@ -199,11 +199,11 @@ export const PATTERN_IDS: readonly PatternId[] = [
 ];
 
 export function stampPattern(
-  aliveCells: Set<string>,
+  aliveCells: ReadonlySet<CellKey>,
   pattern: readonly CellCoord[],
   origin: CellCoord,
-): Set<string> {
-  const next = new Set(aliveCells);
+): Set<CellKey> {
+  const next = new Set<CellKey>(aliveCells);
   for (const offset of pattern) {
     next.add(cellKey(origin.x + offset.x, origin.y + offset.y));
   }
@@ -211,10 +211,10 @@ export function stampPattern(
 }
 
 export function stampPatternCentered(
-  aliveCells: Set<string>,
+  aliveCells: ReadonlySet<CellKey>,
   pattern: readonly CellCoord[],
   center: CellCoord,
-): Set<string> {
+): ReadonlySet<CellKey> {
   if (pattern.length === 0) return aliveCells;
 
   let maxX = 0;
@@ -236,8 +236,8 @@ export function createRandomRegion(
   minY: number,
   maxY: number,
   aliveProbability = 0.25,
-): Set<string> {
-  const cells = new Set<string>();
+): Set<CellKey> {
+  const cells = new Set<CellKey>();
   for (let y = minY; y <= maxY; y++) {
     for (let x = minX; x <= maxX; x++) {
       if (Math.random() < aliveProbability) {

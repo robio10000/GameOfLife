@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { cellKey, parseCellKey, stepInfiniteGrid } from "./infiniteGrid";
+import {
+  cellKey,
+  parseCellKey,
+  stepInfiniteGrid,
+  type CellKey,
+} from "./infiniteGrid";
 import { BLINKER_PATTERN, GLIDER_PATTERN, stampPattern } from "./patterns";
 
 describe("infiniteGrid", () => {
@@ -10,7 +15,7 @@ describe("infiniteGrid", () => {
   });
 
   it("keeps an empty grid empty", () => {
-    const next = stepInfiniteGrid(new Set<string>());
+    const next = stepInfiniteGrid(new Set<CellKey>());
     expect(next.size).toBe(0);
   });
 
@@ -44,7 +49,7 @@ describe("infiniteGrid", () => {
   });
 
   it("oscillates a blinker with period 2", () => {
-    const gen0 = stampPattern(new Set<string>(), BLINKER_PATTERN, {
+    const gen0 = stampPattern(new Set<CellKey>(), BLINKER_PATTERN, {
       x: 0,
       y: 0,
     });
@@ -58,7 +63,7 @@ describe("infiniteGrid", () => {
   });
 
   it("moves a glider by (+1, +1) after 4 generations", () => {
-    let grid = stampPattern(new Set<string>(), GLIDER_PATTERN, {
+    let grid = stampPattern(new Set<CellKey>(), GLIDER_PATTERN, {
       x: -5,
       y: -5,
     });
@@ -66,7 +71,7 @@ describe("infiniteGrid", () => {
       grid = stepInfiniteGrid(grid);
     }
 
-    const expected = stampPattern(new Set<string>(), GLIDER_PATTERN, {
+    const expected = stampPattern(new Set<CellKey>(), GLIDER_PATTERN, {
       x: -4,
       y: -4,
     });
