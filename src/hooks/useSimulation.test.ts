@@ -17,6 +17,8 @@ describe("clampFps", () => {
     expect(clampFps(120)).toBe(MAX_FPS);
     expect(clampFps(12.6)).toBe(13);
     expect(clampFps(Number.NaN)).toBe(DEFAULT_FPS);
+    expect(clampFps(Number.POSITIVE_INFINITY)).toBe(DEFAULT_FPS);
+    expect(clampFps(Number.NEGATIVE_INFINITY)).toBe(DEFAULT_FPS);
   });
 });
 
@@ -39,6 +41,9 @@ describe("simulationReducer", () => {
 
     const paused = simulationReducer(running, { type: "toggleRunning" });
     expect(paused.isRunning).toBe(false);
+
+    const resumed = simulationReducer(paused, { type: "toggleRunning" });
+    expect(resumed.isRunning).toBe(true);
   });
 
   it("updates and clamps fps, returning same reference when unchanged", () => {
@@ -71,6 +76,15 @@ describe("simulationReducer", () => {
     const afterTwo = simulationReducer(initial, { type: "step", count: 2 });
     expect(afterTwo.generation).toBe(2);
     expect(afterTwo.cells).toEqual(blinker);
+
+    // Non-positive or fractional counts clamp to at least 1 integer step
+    const clampedStep = simulationReducer(initial, { type: "step", count: 0 });
+    expect(clampedStep.generation).toBe(1);
+    const flooredStep = simulationReducer(initial, {
+      type: "step",
+      count: 2.9,
+    });
+    expect(flooredStep.generation).toBe(2);
   });
 
   it("sets and removes cells via setCell while preserving reference on no-op", () => {
@@ -129,6 +143,18 @@ describe("simulationReducer", () => {
       center: { x: 10, y: 10 },
     });
     expect(stamped.cells.size).toBe(GLIDER_PATTERN.length);
+    expect(initial.cells.size).toBe(0);
+
+    // Inserting into a non-empty grid merges cells and preserves generation
+    const stepped = simulationReducer(stamped, { type: "step" });
+    const merged = simulationReducer(stepped, {
+      type: "insertPattern",
+      pattern: GLIDER_PATTERN,
+      center: { x: -20, y: -20 },
+    });
+    expect(merged.generation).toBe(1);
+    expect(merged.cells.size).toBe(GLIDER_PATTERN.length * 2);
+    expect(stepped.cells.size).toBe(GLIDER_PATTERN.length);
   });
 
   it("randomizes a region, pauses the simulation, and resets generation to 0", () => {

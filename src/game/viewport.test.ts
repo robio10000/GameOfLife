@@ -63,6 +63,16 @@ describe("viewport", () => {
     });
   });
 
+  it("handles negative world coordinates with floor semantics in screenToWorld", () => {
+    const rect = createRect(400, 200, 0, 0);
+    // localX = 199 -> 199 / 20 = 9.95 -> -10 + 9.95 = -0.05 -> floor = -1
+    // localY = 99 -> 99 / 20 = 4.95 -> -5 + 4.95 = -0.05 -> floor = -1
+    expect(screenToWorld(199, 99, rect, viewport, 400, 200)).toEqual({
+      x: -1,
+      y: -1,
+    });
+  });
+
   it("handles zero-sized DOMRect gracefully without NaN", () => {
     const rect = createRect(0, 0, 0, 0);
     const result = screenToWorld(200, 100, rect, viewport, 900, 560);
@@ -97,6 +107,17 @@ describe("viewport", () => {
     const worldAfterY = zoomed.offsetY + anchorY / zoomed.cellSize;
     expect(worldAfterX).toBeCloseTo(worldBeforeX, 10);
     expect(worldAfterY).toBeCloseTo(worldBeforeY, 10);
+
+    // Zooming back out preserves the same world point under the anchor
+    const zoomedOut = zoomViewportAt(zoomed, anchorX, anchorY, 1 / 1.15);
+    const worldAfterOutX = zoomedOut.offsetX + anchorX / zoomedOut.cellSize;
+    const worldAfterOutY = zoomedOut.offsetY + anchorY / zoomedOut.cellSize;
+    expect(worldAfterOutX).toBeCloseTo(worldBeforeX, 10);
+    expect(worldAfterOutY).toBeCloseTo(worldBeforeY, 10);
+  });
+
+  it("returns the same viewport reference when zoom factor produces no change", () => {
+    expect(zoomViewportAt(viewport, 150, 100, 1)).toBe(viewport);
   });
 
   it("clamps zoom to MIN_CELL_SIZE and MAX_CELL_SIZE", () => {
