@@ -201,7 +201,6 @@ describe("syncCanvasBackingBuffer", () => {
         heightWrites++;
         internalHeight = value;
       },
-      style: { aspectRatio: "" },
       getContext: () => ({ setTransform }),
     };
 
@@ -209,7 +208,6 @@ describe("syncCanvasBackingBuffer", () => {
     expect(firstResize).toBe(true);
     expect(canvas.width).toBe(1800);
     expect(canvas.height).toBe(1120);
-    expect(canvas.style.aspectRatio).toBe("900 / 560");
     expect(setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
     expect(widthWrites).toBe(1);
     expect(heightWrites).toBe(1);
@@ -226,7 +224,6 @@ describe("syncCanvasBackingBuffer", () => {
     const canvas: CanvasBufferTarget = {
       width: 0,
       height: 0,
-      style: { aspectRatio: "" },
       getContext: () => ({ setTransform }),
     };
 

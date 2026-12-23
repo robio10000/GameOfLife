@@ -6,6 +6,7 @@ import {
   MAX_CELL_SIZE,
   MIN_CELL_SIZE,
   panViewport,
+  resizeViewport,
   screenToWorld,
   worldToScreen,
   zoomViewportAt,
@@ -110,5 +111,13 @@ describe("viewport", () => {
 
   it("computes the center world coordinate of the viewport", () => {
     expect(getViewportCenter(viewport, 400, 200)).toEqual({ x: 0, y: 0 });
+  });
+
+  it("preserves the viewport center when the canvas is resized", () => {
+    const resized = resizeViewport(viewport, 400, 200, 800, 500);
+    expect(getViewportCenter(resized, 800, 500)).toEqual(
+      getViewportCenter(viewport, 400, 200),
+    );
+    expect(resizeViewport(viewport, 400, 200, 400, 200)).toBe(viewport);
   });
 });

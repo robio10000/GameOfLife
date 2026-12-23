@@ -40,7 +40,6 @@ export interface RenderGridParams {
 export interface CanvasBufferTarget {
   width: number;
   height: number;
-  style: { aspectRatio: string };
   getContext(contextId: "2d"): {
     setTransform(
       a: number,
@@ -70,8 +69,6 @@ export function syncCanvasBackingBuffer(
     canvas.width = targetWidth;
     canvas.height = targetHeight;
   }
-
-  canvas.style.aspectRatio = `${width} / ${height}`;
 
   const ctx = canvas.getContext("2d");
   ctx?.setTransform(safeDpr, 0, 0, safeDpr, 0, 0);

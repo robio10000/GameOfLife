@@ -4,9 +4,11 @@ import { PATTERNS, type PatternId } from "../game/patterns";
 import {
   createCenteredViewport,
   getViewportCenter,
+  resizeViewport,
   type ViewportState,
 } from "../game/viewport";
 import { useControllableLocale } from "../hooks/useControllableLocale";
+import { useElementSize } from "../hooks/useElementSize";
 import { MAX_FPS, MIN_FPS, useSimulation } from "../hooks/useSimulation";
 import {
   TRANSLATIONS,
@@ -32,9 +34,12 @@ export interface GameOfLifeProps {
   readonly className?: string;
 }
 
+const DEFAULT_FALLBACK_WIDTH = 900;
+const DEFAULT_FALLBACK_HEIGHT = 560;
+
 export const GameOfLife: React.FC<GameOfLifeProps> = ({
-  width = 900,
-  height = 560,
+  width,
+  height,
   initialFps = 12,
   locale,
   defaultLocale = "de",
@@ -69,22 +74,56 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     setFps,
   } = useSimulation({ initialFps });
 
+  const canvasContainerRef = useRef<HTMLDivElement | null>(null);
+  const initialSize = {
+    width: width ?? DEFAULT_FALLBACK_WIDTH,
+    height: height ?? DEFAULT_FALLBACK_HEIGHT,
+  };
+  const canvasSize = useElementSize(canvasContainerRef, initialSize);
+
   const [viewport, setViewport] = useState<ViewportState>(() =>
-    createCenteredViewport(width, height),
+    createCenteredViewport(initialSize.width, initialSize.height),
   );
+  const prevCanvasSizeRef = useRef(canvasSize);
+
+  useEffect(() => {
+    const prev = prevCanvasSizeRef.current;
+    if (prev.width === canvasSize.width && prev.height === canvasSize.height) {
+      return;
+    }
+    prevCanvasSizeRef.current = canvasSize;
+    setViewport((current) =>
+      resizeViewport(
+        current,
+        prev.width,
+        prev.height,
+        canvasSize.width,
+        canvasSize.height,
+      ),
+    );
+  }, [canvasSize]);
+
   const [selectedPatternId, setSelectedPatternId] =
     useState<PatternId>("glider");
 
   const handleInsertPattern = () => {
-    const centerWorld = getViewportCenter(viewport, width, height);
+    const centerWorld = getViewportCenter(
+      viewport,
+      canvasSize.width,
+      canvasSize.height,
+    );
     const pattern = PATTERNS[selectedPatternId].cells;
     insertPattern(pattern, centerWorld);
   };
 
   const handleRandomize = useCallback(() => {
-    const center = getViewportCenter(viewport, width, height);
+    const center = getViewportCenter(
+      viewport,
+      canvasSize.width,
+      canvasSize.height,
+    );
     randomize({ center });
-  }, [viewport, width, height, randomize]);
+  }, [viewport, canvasSize.width, canvasSize.height, randomize]);
 
   // Keep shortcut callbacks in a ref so pan/zoom never re-registers the global listener
   const shortcutRef = useRef({
@@ -156,7 +195,10 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     : styles.wrapper;
 
   return (
-    <div className={wrapperClassName} style={{ maxWidth: width }}>
+    <div
+      className={wrapperClassName}
+      style={width !== undefined ? { maxWidth: width } : undefined}
+    >
       <div className={styles.toolbar}>
         <div className={`${styles.toolbarRow} ${styles.toolbarRowTop}`}>
           <SimulationToolbar
@@ -220,8 +262,10 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
       </div>
 
       <LifeCanvas
-        width={width}
-        height={height}
+        containerRef={canvasContainerRef}
+        width={canvasSize.width}
+        height={canvasSize.height}
+        fixedHeight={height}
         viewport={viewport}
         aliveCells={aliveCells}
         setViewport={setViewport}

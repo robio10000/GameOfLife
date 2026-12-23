@@ -101,3 +101,21 @@ export function getViewportCenter(
     y: Math.floor(viewport.offsetY + logicalHeight / (2 * viewport.cellSize)),
   };
 }
+
+export function resizeViewport(
+  viewport: ViewportState,
+  prevWidth: number,
+  prevHeight: number,
+  nextWidth: number,
+  nextHeight: number,
+): ViewportState {
+  if (prevWidth === nextWidth && prevHeight === nextHeight) return viewport;
+
+  return {
+    ...viewport,
+    offsetX:
+      viewport.offsetX - (nextWidth - prevWidth) / (2 * viewport.cellSize),
+    offsetY:
+      viewport.offsetY - (nextHeight - prevHeight) / (2 * viewport.cellSize),
+  };
+}
