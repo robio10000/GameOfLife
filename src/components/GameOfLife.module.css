@@ -4,13 +4,22 @@
   gap: 10px;
   width: 100%;
   max-width: 100%;
-  font-family:
+  box-sizing: border-box;
+  font-family: var(
+    --gol-font-family,
     system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
-    sans-serif;
-  color: #e2e8f0;
+    sans-serif
+  );
+  color: var(--gol-text, #e2e8f0);
+}
+
+.wrapper *,
+.wrapper *::before,
+.wrapper *::after {
+  box-sizing: border-box;
 }
 
 .toolbar {
@@ -18,11 +27,10 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  box-sizing: border-box;
   padding: 10px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  border-radius: 12px;
+  background: var(--gol-surface, rgba(15, 23, 42, 0.85));
+  border: 1px solid var(--gol-border, rgba(148, 163, 184, 0.18));
+  border-radius: var(--gol-radius, 12px);
   backdrop-filter: blur(8px);
 }
 
@@ -49,15 +57,15 @@
 
 .btn {
   appearance: none;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(30, 41, 59, 0.8);
-  color: #f1f5f9;
+  border: 1px solid var(--gol-control-border, rgba(148, 163, 184, 0.22));
+  background: var(--gol-control-bg, rgba(30, 41, 59, 0.8));
+  color: var(--gol-control-text, #f1f5f9);
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 500;
   line-height: 1;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--gol-control-radius, 8px);
   cursor: pointer;
   white-space: nowrap;
   transition:
@@ -68,8 +76,8 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: rgba(51, 65, 85, 0.9);
-  border-color: rgba(148, 163, 184, 0.4);
+  background: var(--gol-control-bg-hover, rgba(51, 65, 85, 0.9));
+  border-color: var(--gol-control-border-hover, rgba(148, 163, 184, 0.4));
 }
 
 .btn:active:not(:disabled) {
@@ -77,7 +85,7 @@
 }
 
 .btn:focus-visible {
-  outline: 2px solid #22c55e;
+  outline: 2px solid var(--gol-accent, #22c55e);
   outline-offset: 2px;
 }
 
@@ -87,34 +95,34 @@
 }
 
 .btnPrimary {
-  background: #16a34a;
-  border-color: #22c55e;
-  color: #ffffff;
+  background: var(--gol-primary-bg, #16a34a);
+  border-color: var(--gol-accent, #22c55e);
+  color: var(--gol-primary-text, #ffffff);
 }
 
 .btnPrimary:hover:not(:disabled) {
-  background: #22c55e;
-  border-color: #4ade80;
+  background: var(--gol-primary-bg-hover, #22c55e);
+  border-color: var(--gol-accent-bright, #4ade80);
 }
 
 .btnRunning {
-  background: rgba(234, 179, 8, 0.18);
-  border-color: rgba(250, 204, 21, 0.5);
-  color: #fde047;
+  background: var(--gol-running-bg, rgba(234, 179, 8, 0.18));
+  border-color: var(--gol-running-border, rgba(250, 204, 21, 0.5));
+  color: var(--gol-running-text, #fde047);
 }
 
 .btnRunning:hover:not(:disabled) {
-  background: rgba(234, 179, 8, 0.28);
-  border-color: rgba(250, 204, 21, 0.75);
+  background: var(--gol-running-bg-hover, rgba(234, 179, 8, 0.28));
+  border-color: var(--gol-running-border-hover, rgba(250, 204, 21, 0.75));
 }
 
 .patternGroup {
   display: flex;
   align-items: center;
   width: 100%;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(30, 41, 59, 0.8);
+  border-radius: var(--gol-control-radius, 8px);
+  border: 1px solid var(--gol-control-border, rgba(148, 163, 184, 0.22));
+  background: var(--gol-control-bg, rgba(30, 41, 59, 0.8));
   overflow: hidden;
 }
 
@@ -124,7 +132,7 @@
   min-width: 0;
   border: none;
   background: transparent;
-  color: #f1f5f9;
+  color: var(--gol-control-text, #f1f5f9);
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 500;
@@ -139,23 +147,23 @@
 }
 
 .select:hover {
-  background-color: rgba(51, 65, 85, 0.7);
+  background-color: var(--gol-control-bg-hover, rgba(51, 65, 85, 0.7));
 }
 
 .select:focus-visible {
-  outline: 2px solid #22c55e;
+  outline: 2px solid var(--gol-accent, #22c55e);
   outline-offset: -2px;
 }
 
 .select option {
-  background-color: #0f172a;
-  color: #f1f5f9;
+  background-color: var(--gol-canvas-bg, #0f172a);
+  color: var(--gol-control-text, #f1f5f9);
 }
 
 .patternInsertBtn {
   flex: 0 0 auto;
   border: none;
-  border-left: 1px solid rgba(148, 163, 184, 0.22);
+  border-left: 1px solid var(--gol-control-border, rgba(148, 163, 184, 0.22));
   border-radius: 0;
 }
 
@@ -165,13 +173,13 @@
   gap: 8px;
   width: 100%;
   font-size: 0.82rem;
-  color: #cbd5e1;
+  color: var(--gol-text-secondary, #cbd5e1);
 }
 
 .slider {
   flex: 1 1 auto;
   min-width: 72px;
-  accent-color: #22c55e;
+  accent-color: var(--gol-accent, #22c55e);
   cursor: pointer;
 }
 
@@ -179,9 +187,9 @@
   display: inline-block;
   min-width: 6.5ch;
   text-align: right;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--gol-font-mono, ui-monospace, Consolas, monospace);
   font-variant-numeric: tabular-nums;
-  color: #94a3b8;
+  color: var(--gol-text-muted, #94a3b8);
   white-space: nowrap;
 }
 
@@ -190,14 +198,13 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   width: 100%;
-  box-sizing: border-box;
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: var(--gol-font-mono, ui-monospace, Consolas, monospace);
   font-size: 0.78rem;
-  color: #94a3b8;
-  background: rgba(2, 6, 23, 0.5);
-  border: 1px solid rgba(148, 163, 184, 0.14);
+  color: var(--gol-text-muted, #94a3b8);
+  background: var(--gol-surface-subtle, rgba(2, 6, 23, 0.5));
+  border: 1px solid var(--gol-border-subtle, rgba(148, 163, 184, 0.14));
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--gol-control-radius, 8px);
   font-variant-numeric: tabular-nums;
 }
 
@@ -212,7 +219,7 @@
 .statValue {
   display: inline-block;
   text-align: right;
-  color: #e2e8f0;
+  color: var(--gol-text, #e2e8f0);
   font-variant-numeric: tabular-nums;
 }
 
@@ -233,16 +240,16 @@
   align-items: center;
   flex-shrink: 0;
   padding: 2px;
-  border-radius: 8px;
-  background: rgba(2, 6, 23, 0.55);
-  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: var(--gol-control-radius, 8px);
+  background: var(--gol-surface-subtle, rgba(2, 6, 23, 0.55));
+  border: 1px solid var(--gol-border-subtle, rgba(148, 163, 184, 0.16));
 }
 
 .langBtn {
   appearance: none;
   border: none;
   background: transparent;
-  color: #94a3b8;
+  color: var(--gol-text-muted, #94a3b8);
   font-family: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -257,17 +264,17 @@
 }
 
 .langBtn:hover {
-  color: #f1f5f9;
+  color: var(--gol-control-text, #f1f5f9);
 }
 
 .langBtn:focus-visible {
-  outline: 2px solid #22c55e;
+  outline: 2px solid var(--gol-accent, #22c55e);
   outline-offset: 1px;
 }
 
 .langBtnActive {
-  background: rgba(34, 197, 94, 0.18);
-  color: #4ade80;
+  background: var(--gol-accent-soft, rgba(34, 197, 94, 0.18));
+  color: var(--gol-accent-bright, #4ade80);
 }
 
 .canvas {
@@ -277,18 +284,20 @@
   height: auto;
   touch-action: none;
   cursor: crosshair;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow:
+  border-radius: var(--gol-radius, 12px);
+  border: 1px solid var(--gol-border, rgba(148, 163, 184, 0.2));
+  box-shadow: var(
+    --gol-canvas-shadow,
     0 20px 25px -5px rgba(0, 0, 0, 0.4),
-    0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    0 8px 10px -6px rgba(0, 0, 0, 0.3)
+  );
   user-select: none;
 }
 
 .hint {
   margin: 0;
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--gol-text-muted, #94a3b8);
   text-align: center;
 }
 

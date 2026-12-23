@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { InfiniteLifeCanvas } from "./components/InfiniteLifeCanvas";
+import { GameOfLife } from "./components/GameOfLife";
 import { APP_TRANSLATIONS, type Locale } from "./i18n/translations";
 import "./App.css";
 
@@ -24,7 +24,7 @@ function App() {
         <p className="appRules">{t.rules}</p>
       </header>
 
-      <InfiniteLifeCanvas locale={locale} onLocaleChange={setLocale} />
+      <GameOfLife locale={locale} onLocaleChange={setLocale} />
     </main>
   );
 }
