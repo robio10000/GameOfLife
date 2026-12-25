@@ -80,34 +80,11 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     toggleCell,
   });
 
-  const renderStateRef = useRef({ viewport, aliveCells, theme });
-  useEffect(() => {
-    renderStateRef.current = { viewport, aliveCells, theme };
-  }, [viewport, aliveCells, theme]);
-
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const resized = syncCanvasBackingBuffer(canvas, width, height, dpr);
-    if (resized) {
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        renderGrid({
-          ctx,
-          width,
-          height,
-          viewport: renderStateRef.current.viewport,
-          aliveCells: renderStateRef.current.aliveCells,
-          theme: resolveCanvasTheme(canvas, renderStateRef.current.theme),
-        });
-      }
-    }
-  }, [width, height, dpr]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    syncCanvasBackingBuffer(canvas, width, height, dpr);
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
@@ -120,7 +97,7 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
       aliveCells,
       theme: resolveCanvasTheme(canvas, theme),
     });
-  }, [aliveCells, viewport, width, height, theme]);
+  }, [aliveCells, viewport, width, height, dpr, theme]);
 
   const cursorClassName =
     cursor === "grabbing"
