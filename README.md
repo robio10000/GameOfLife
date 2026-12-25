@@ -23,10 +23,11 @@ An interactive implementation of Conway's Game of Life on an unbounded 2D grid, 
 
 ## Embedding as a React Component
 
-Import the component and public types from `src/index.ts` (no global CSS is imported by the entry point):
+Build the library bundle (`npm run build:lib`) to emit `dist-lib/index.js`, `dist-lib/index.d.ts`, and `dist-lib/style.css` (with `react` and `react-dom` as peer dependencies), then import the component and its scoped stylesheet via package exports:
 
 ```tsx
-import { GameOfLife, type Locale } from "./path/to/game-of-life/src";
+import { GameOfLife, type Locale, type RenderGridTheme } from "game-of-life";
+import "game-of-life/style.css";
 
 export function EmbeddedDemo() {
   return (
@@ -128,6 +129,7 @@ npm run format:check   # Prettier check
 npm run lint           # Oxlint (TypeScript, React, jsx-a11y, Vitest)
 npm test               # Vitest unit & Testing Library integration tests
 npm run build          # TypeScript project build + Vite production bundle
+npm run build:lib      # ESM library bundle (dist-lib/index.js, style.css, .d.ts)
 ```
 
 ## Docker / Podman Deployment

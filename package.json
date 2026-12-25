@@ -1,14 +1,31 @@
 {
   "name": "game-of-life",
   "description": "Interactive Conway's Game of Life with an infinite sparse grid, pan/zoom canvas, and embeddable React component.",
-  "private": true,
   "version": "1.0.0",
   "license": "Apache-2.0",
   "author": "Robin Görißen",
   "type": "module",
+  "types": "./dist-lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist-lib/index.d.ts",
+      "import": "./dist-lib/index.js"
+    },
+    "./style.css": "./dist-lib/style.css"
+  },
+  "files": [
+    "dist-lib",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:lib": "vite build --config vite.config.lib.ts && tsc -p tsconfig.lib.json --emitDeclarationOnly",
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -16,6 +33,10 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "prepare": "husky"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "dependencies": {
     "react": "^19.3.1",
