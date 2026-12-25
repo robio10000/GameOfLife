@@ -4,6 +4,7 @@ import type { ViewportState } from "../game/viewport";
 import {
   DEFAULT_GRID_THEME,
   renderGrid,
+  resolveCanvasTheme,
   syncCanvasBackingBuffer,
   type CanvasBufferTarget,
   type GridRenderContext,
@@ -231,5 +232,79 @@ describe("syncCanvasBackingBuffer", () => {
     expect(canvas.width).toBe(400);
     expect(canvas.height).toBe(300);
     expect(setTransform).toHaveBeenCalledWith(1, 0, 0, 1, 0, 0);
+  });
+});
+
+describe("resolveCanvasTheme", () => {
+  it("falls back to DEFAULT_GRID_THEME when element is null or has no CSS variables", () => {
+    expect(resolveCanvasTheme(null)).toEqual(DEFAULT_GRID_THEME);
+
+    const el = document.createElement("canvas");
+    document.body.appendChild(el);
+    try {
+      expect(resolveCanvasTheme(el)).toEqual(DEFAULT_GRID_THEME);
+    } finally {
+      el.remove();
+    }
+  });
+
+  it("reads --gol-canvas-* CSS custom properties from computed styles", () => {
+    const el = document.createElement("canvas");
+    el.style.setProperty("--gol-canvas-bg", " #101010 ");
+    el.style.setProperty("--gol-canvas-grid", "#202020");
+    el.style.setProperty("--gol-canvas-cell", "#303030");
+    document.body.appendChild(el);
+
+    try {
+      expect(resolveCanvasTheme(el)).toEqual({
+        background: "#101010",
+        gridLine: "#202020",
+        aliveCell: "#303030",
+      });
+    } finally {
+      el.remove();
+    }
+  });
+
+  it("falls back to --gol-accent for aliveCell when --gol-canvas-cell is unset", () => {
+    const el = document.createElement("canvas");
+    el.style.setProperty("--gol-accent", "#38bdf8");
+    document.body.appendChild(el);
+
+    try {
+      expect(resolveCanvasTheme(el)).toEqual({
+        background: DEFAULT_GRID_THEME.background,
+        gridLine: DEFAULT_GRID_THEME.gridLine,
+        aliveCell: "#38bdf8",
+      });
+
+      el.style.setProperty("--gol-canvas-cell", "#f43f5e");
+      expect(resolveCanvasTheme(el).aliveCell).toBe("#f43f5e");
+    } finally {
+      el.remove();
+    }
+  });
+
+  it("prioritizes overrideTheme props over CSS custom properties", () => {
+    const el = document.createElement("canvas");
+    el.style.setProperty("--gol-canvas-bg", "#101010");
+    el.style.setProperty("--gol-canvas-grid", "#202020");
+    el.style.setProperty("--gol-canvas-cell", "#303030");
+    document.body.appendChild(el);
+
+    try {
+      expect(
+        resolveCanvasTheme(el, {
+          aliveCell: "#ff00ff",
+          gridLine: "   ",
+        }),
+      ).toEqual({
+        background: "#101010",
+        gridLine: "#202020",
+        aliveCell: "#ff00ff",
+      });
+    } finally {
+      el.remove();
+    }
   });
 });

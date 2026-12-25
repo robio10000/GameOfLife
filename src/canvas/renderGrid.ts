@@ -13,6 +13,42 @@ export const DEFAULT_GRID_THEME: RenderGridTheme = {
   aliveCell: "#22c55e",
 };
 
+function normalizeThemeColor(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export function resolveCanvasTheme(
+  element: Element | null,
+  overrideTheme?: Partial<RenderGridTheme>,
+): RenderGridTheme {
+  const computed =
+    element &&
+    typeof window !== "undefined" &&
+    typeof window.getComputedStyle === "function"
+      ? window.getComputedStyle(element)
+      : null;
+
+  const readCssVar = (name: string): string | undefined =>
+    normalizeThemeColor(computed?.getPropertyValue(name));
+
+  return {
+    background:
+      normalizeThemeColor(overrideTheme?.background) ??
+      readCssVar("--gol-canvas-bg") ??
+      DEFAULT_GRID_THEME.background,
+    gridLine:
+      normalizeThemeColor(overrideTheme?.gridLine) ??
+      readCssVar("--gol-canvas-grid") ??
+      DEFAULT_GRID_THEME.gridLine,
+    aliveCell:
+      normalizeThemeColor(overrideTheme?.aliveCell) ??
+      readCssVar("--gol-canvas-cell") ??
+      readCssVar("--gol-accent") ??
+      DEFAULT_GRID_THEME.aliveCell,
+  };
+}
+
 export const GRID_LINE_MIN_CELL_SIZE = 8;
 export const CELL_GAP_MIN_CELL_SIZE = 6;
 

@@ -53,6 +53,7 @@ export function EmbeddedDemo() {
 | `showLanguageSwitcher` | `boolean`                             | `true`      | Show or hide the built-in DE/EN switcher                             |
 | `keyboardShortcuts`    | `"focused" \| "global" \| "disabled"` | `"focused"` | Scope for keyboard shortcuts                                         |
 | `translations`         | `Partial<LifeCanvasTranslations>`     | `undefined` | Override individual UI labels                                        |
+| `theme`                | `Partial<RenderGridTheme>`            | `undefined` | Override canvas colors (`background`, `gridLine`, `aliveCell`)       |
 | `className`            | `string`                              | `undefined` | Extra class applied to the root wrapper (useful for theming)         |
 
 ### Theming with CSS Custom Properties
@@ -73,7 +74,7 @@ All UI tokens in `GameOfLife.module.css` use the `--gol-*` prefix with built-in 
 
 Available token groups:
 
-- **Surfaces & Borders:** `--gol-surface`, `--gol-surface-subtle`, `--gol-border`, `--gol-border-subtle`, `--gol-canvas-bg`
+- **Surfaces & Borders:** `--gol-surface`, `--gol-surface-subtle`, `--gol-border`, `--gol-border-subtle`, `--gol-canvas-bg`, `--gol-canvas-grid`, `--gol-canvas-cell` (defaults to `--gol-accent`)
 - **Text & Typography:** `--gol-text`, `--gol-text-secondary`, `--gol-text-muted`, `--gol-font-family`, `--gol-font-mono`
 - **Controls & States:** `--gol-control-bg`, `--gol-control-bg-hover`, `--gol-control-border`, `--gol-control-border-hover`, `--gol-control-text`, `--gol-accent`, `--gol-accent-bright`, `--gol-accent-soft`, `--gol-primary-bg`, `--gol-primary-bg-hover`, `--gol-primary-text`, `--gol-running-bg`, `--gol-running-bg-hover`, `--gol-running-border`, `--gol-running-border-hover`, `--gol-running-text`
 - **Layout & Shape:** `--gol-radius`, `--gol-control-radius`, `--gol-canvas-shadow`, `--gol-canvas-aspect-ratio`, `--gol-canvas-min-height`, `--gol-canvas-max-height`

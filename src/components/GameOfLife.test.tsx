@@ -149,4 +149,70 @@ describe("GameOfLife integration", () => {
       "true",
     );
   });
+
+  it("applies --gol-* CSS theme tokens and theme prop overrides to the canvas", () => {
+    const fillStyles: string[] = [];
+    let strokeStyle = "";
+
+    const mockContext = {
+      fillStyle: "",
+      get strokeStyle() {
+        return strokeStyle;
+      },
+      set strokeStyle(value: string) {
+        strokeStyle = value;
+      },
+      lineWidth: 0,
+      setTransform: vi.fn<() => void>(),
+      clearRect: vi.fn<() => void>(),
+      fillRect: vi.fn<() => void>(() => {
+        fillStyles.push(mockContext.fillStyle);
+      }),
+      beginPath: vi.fn<() => void>(),
+      moveTo: vi.fn<() => void>(),
+      lineTo: vi.fn<() => void>(),
+      stroke: vi.fn<() => void>(),
+    };
+
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue(mockContext as unknown as CanvasRenderingContext2D);
+
+    const styleEl = document.createElement("style");
+    styleEl.textContent = `
+      .my-gol-theme canvas {
+        --gol-canvas-bg: #111827;
+        --gol-canvas-grid: #334155;
+        --gol-accent: #38bdf8;
+      }
+    `;
+    document.head.appendChild(styleEl);
+
+    try {
+      const { rerender } = render(
+        <GameOfLife defaultLocale="en" className="my-gol-theme" />,
+      );
+
+      expect(fillStyles).toContain("#111827");
+      expect(strokeStyle).toBe("#334155");
+      expect(fillStyles).toContain("#38bdf8");
+
+      fillStyles.length = 0;
+
+      rerender(
+        <GameOfLife
+          defaultLocale="en"
+          className="my-gol-theme"
+          theme={{ aliveCell: "#f97316", background: "#09090b" }}
+        />,
+      );
+
+      expect(fillStyles).toContain("#09090b");
+      expect(strokeStyle).toBe("#334155");
+      expect(fillStyles).toContain("#f97316");
+    } finally {
+      styleEl.remove();
+      getContextSpy.mockRestore();
+    }
+  });
 });

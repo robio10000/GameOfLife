@@ -294,6 +294,11 @@
   background: var(--gol-canvas-bg, #0f172a);
 }
 
+/* Canvas 2D theme tokens (resolved via getComputedStyle in resolveCanvasTheme):
+ * --gol-canvas-bg:   background fill (fallback: #0f172a)
+ * --gol-canvas-grid: grid line stroke (fallback: #1e293b)
+ * --gol-canvas-cell: alive cell fill (fallback: var(--gol-accent, #22c55e))
+ */
 .canvas {
   display: block;
   width: 100%;

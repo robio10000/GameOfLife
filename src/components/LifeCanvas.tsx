@@ -7,7 +7,12 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
-import { renderGrid, syncCanvasBackingBuffer } from "../canvas/renderGrid";
+import {
+  renderGrid,
+  resolveCanvasTheme,
+  syncCanvasBackingBuffer,
+  type RenderGridTheme,
+} from "../canvas/renderGrid";
 import type { CellKey } from "../game/infiniteGrid";
 import type { ViewportState } from "../game/viewport";
 import { useCanvasInteraction } from "../hooks/useCanvasInteraction";
@@ -25,6 +30,7 @@ export interface LifeCanvasProps {
   readonly toggleCell: (key: CellKey) => void;
   readonly ariaLabel: string;
   readonly ariaDescribedBy?: string;
+  readonly theme?: Partial<RenderGridTheme>;
 }
 
 export const LifeCanvas: React.FC<LifeCanvasProps> = ({
@@ -39,6 +45,7 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
   toggleCell,
   ariaLabel,
   ariaDescribedBy,
+  theme,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dpr, setDpr] = useState<number>(() =>
@@ -73,10 +80,10 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     toggleCell,
   });
 
-  const renderStateRef = useRef({ viewport, aliveCells });
+  const renderStateRef = useRef({ viewport, aliveCells, theme });
   useEffect(() => {
-    renderStateRef.current = { viewport, aliveCells };
-  }, [viewport, aliveCells]);
+    renderStateRef.current = { viewport, aliveCells, theme };
+  }, [viewport, aliveCells, theme]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -92,6 +99,7 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
           height,
           viewport: renderStateRef.current.viewport,
           aliveCells: renderStateRef.current.aliveCells,
+          theme: resolveCanvasTheme(canvas, renderStateRef.current.theme),
         });
       }
     }
@@ -104,8 +112,15 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    renderGrid({ ctx, width, height, viewport, aliveCells });
-  }, [aliveCells, viewport, width, height]);
+    renderGrid({
+      ctx,
+      width,
+      height,
+      viewport,
+      aliveCells,
+      theme: resolveCanvasTheme(canvas, theme),
+    });
+  }, [aliveCells, viewport, width, height, theme]);
 
   const cursorClassName =
     cursor === "grabbing"

@@ -1,5 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import type { RenderGridTheme } from "../canvas/renderGrid";
 import { PATTERNS, type PatternId } from "../game/patterns";
 import {
   createCenteredViewport,
@@ -36,6 +37,7 @@ export interface GameOfLifeProps {
   readonly showLanguageSwitcher?: boolean;
   readonly keyboardShortcuts?: KeyboardShortcutsMode;
   readonly translations?: Partial<LifeCanvasTranslations>;
+  readonly theme?: Partial<RenderGridTheme>;
   readonly className?: string;
 }
 
@@ -52,6 +54,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
   showLanguageSwitcher = true,
   keyboardShortcuts = "focused",
   translations,
+  theme,
   className,
 }) => {
   const { locale: activeLocale, setLocale } = useControllableLocale({
@@ -265,6 +268,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
         toggleCell={toggleCell}
         ariaLabel={t.canvasLabel}
         ariaDescribedBy={hintId}
+        theme={theme}
       />
 
       <p id={hintId} className={styles.hint}>

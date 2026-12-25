@@ -1,3 +1,4 @@
+export type { RenderGridTheme } from "./canvas/renderGrid";
 export { GameOfLife, type GameOfLifeProps } from "./components/GameOfLife";
 export type { KeyboardShortcutsMode } from "./hooks/useKeyboardShortcuts";
 export {
