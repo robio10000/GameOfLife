@@ -78,12 +78,14 @@ export function simulationReducer(
 ): SimulationState {
   switch (action.type) {
     case "start":
-      return state.isRunning ? state : { ...state, isRunning: true };
+      if (state.isRunning || state.cells.size === 0) return state;
+      return { ...state, isRunning: true };
 
     case "pause":
       return state.isRunning ? { ...state, isRunning: false } : state;
 
     case "toggleRunning":
+      if (!state.isRunning && state.cells.size === 0) return state;
       return { ...state, isRunning: !state.isRunning };
 
     case "setFps": {
@@ -92,15 +94,25 @@ export function simulationReducer(
     }
 
     case "step": {
+      if (state.cells.size === 0) {
+        return state.isRunning ? { ...state, isRunning: false } : state;
+      }
+
       const steps = Math.max(1, Math.floor(action.count ?? 1));
       let nextCells = state.cells;
+      let stepsExecuted = 0;
+
       for (let i = 0; i < steps; i++) {
         nextCells = stepInfiniteGrid(nextCells);
+        stepsExecuted++;
+        if (nextCells.size === 0) break;
       }
+
       return {
         ...state,
         cells: nextCells,
-        generation: state.generation + steps,
+        generation: state.generation + stepsExecuted,
+        isRunning: nextCells.size === 0 ? false : state.isRunning,
       };
     }
 
@@ -114,7 +126,11 @@ export function simulationReducer(
       } else {
         nextCells.delete(action.key);
       }
-      return { ...state, cells: nextCells };
+      return {
+        ...state,
+        cells: nextCells,
+        isRunning: nextCells.size === 0 ? false : state.isRunning,
+      };
     }
 
     case "toggleCell": {
@@ -124,7 +140,11 @@ export function simulationReducer(
       } else {
         nextCells.add(action.key);
       }
-      return { ...state, cells: nextCells };
+      return {
+        ...state,
+        cells: nextCells,
+        isRunning: nextCells.size === 0 ? false : state.isRunning,
+      };
     }
 
     case "insertPattern": {

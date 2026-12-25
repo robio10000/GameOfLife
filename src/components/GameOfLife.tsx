@@ -119,9 +119,16 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
     useState<PatternId>("glider");
 
   const handleToggleRunning = useCallback(() => {
+    if (!isRunning && aliveCells.size === 0) return;
     setStatusAnnouncement(isRunning ? t.statusPaused : t.statusRunning);
     toggleRunning();
-  }, [isRunning, t.statusPaused, t.statusRunning, toggleRunning]);
+  }, [
+    aliveCells.size,
+    isRunning,
+    t.statusPaused,
+    t.statusRunning,
+    toggleRunning,
+  ]);
 
   const handleStep = useCallback(() => {
     step();
@@ -195,6 +202,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
         <div className={`${styles.toolbarRow} ${styles.toolbarRowTop}`}>
           <SimulationToolbar
             isRunning={isRunning}
+            hasAliveCells={aliveCells.size > 0}
             onToggleRunning={handleToggleRunning}
             onStep={handleStep}
             onRandomize={handleRandomize}

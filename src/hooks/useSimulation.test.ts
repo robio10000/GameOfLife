@@ -189,4 +189,28 @@ describe("simulationReducer", () => {
     expect(cleared.generation).toBe(0);
     expect(cleared.cells.size).toBe(0);
   });
+
+  it("refuses to start or step when the grid is empty", () => {
+    const empty = createInitialSimulationState(12, new Set<CellKey>());
+
+    expect(simulationReducer(empty, { type: "start" })).toBe(empty);
+    expect(simulationReducer(empty, { type: "toggleRunning" })).toBe(empty);
+    expect(simulationReducer(empty, { type: "step" })).toBe(empty);
+    expect(simulationReducer(empty, { type: "step", count: 3 })).toBe(empty);
+  });
+
+  it("auto-pauses and stops stepping when all cells die out during step", () => {
+    const singleCell = createInitialSimulationState(
+      12,
+      new Set<CellKey>([cellKey(0, 0)]),
+    );
+    const running = simulationReducer(singleCell, { type: "start" });
+    expect(running.isRunning).toBe(true);
+
+    // Multi-step should stop after the 1st generation when population hits 0
+    const extinct = simulationReducer(running, { type: "step", count: 5 });
+    expect(extinct.cells.size).toBe(0);
+    expect(extinct.generation).toBe(1);
+    expect(extinct.isRunning).toBe(false);
+  });
 });

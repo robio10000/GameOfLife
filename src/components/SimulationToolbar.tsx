@@ -3,6 +3,7 @@ import styles from "./GameOfLife.module.css";
 
 export interface SimulationToolbarProps {
   readonly isRunning: boolean;
+  readonly hasAliveCells: boolean;
   readonly onToggleRunning: () => void;
   readonly onStep: () => void;
   readonly onRandomize: () => void;
@@ -20,6 +21,7 @@ export interface SimulationToolbarProps {
 
 export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
   isRunning,
+  hasAliveCells,
   onToggleRunning,
   onStep,
   onRandomize,
@@ -32,6 +34,7 @@ export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
       <button
         type="button"
         onClick={onToggleRunning}
+        disabled={!isRunning && !hasAliveCells}
         className={`${styles.btn} ${isRunning ? styles.btnRunning : styles.btnPrimary}`}
       >
         {isRunning ? labels.pause : labels.start}

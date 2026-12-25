@@ -150,6 +150,32 @@ describe("GameOfLife integration", () => {
     );
   });
 
+  it("disables Start and ignores Space when the grid is empty", async () => {
+    const user = userEvent.setup();
+    render(<GameOfLife defaultLocale="en" keyboardShortcuts="global" />);
+
+    const clearButton = screen.getByRole("button", { name: "Clear" });
+    const statusRegion = screen.getByRole("status");
+
+    await user.click(clearButton);
+
+    const startButton = screen.getByRole("button", { name: "Start" });
+    expect(startButton).toBeDisabled();
+    expect(statusRegion).toHaveTextContent("Grid cleared.");
+
+    // Space must not start an empty grid or announce "Simulation started."
+    fireEvent.keyDown(window, { code: "Space", key: " " });
+    expect(screen.getByRole("button", { name: "Start" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Pause" }),
+    ).not.toBeInTheDocument();
+    expect(statusRegion).toHaveTextContent("Grid cleared.");
+
+    // Inserting a pattern re-enables Start
+    await user.click(screen.getByRole("button", { name: "Insert" }));
+    expect(screen.getByRole("button", { name: "Start" })).toBeEnabled();
+  });
+
   it("applies --gol-* CSS theme tokens and theme prop overrides to the canvas", () => {
     const fillStyles: string[] = [];
     let strokeStyle = "";
