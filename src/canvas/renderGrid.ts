@@ -1,5 +1,5 @@
-import { parseCellKey, type CellKey } from "../game/infiniteGrid";
-import { worldToScreen, type ViewportState } from "../game/viewport";
+import { unpackCellX, unpackCellY, type CellKey } from "../game/infiniteGrid";
+import type { ViewportState } from "../game/viewport";
 
 export interface RenderGridTheme {
   readonly background: string;
@@ -125,24 +125,26 @@ export function renderGrid({
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, width, height);
 
-  if (viewport.cellSize >= GRID_LINE_MIN_CELL_SIZE) {
+  const { offsetX, offsetY, cellSize } = viewport;
+
+  if (cellSize >= GRID_LINE_MIN_CELL_SIZE) {
     ctx.strokeStyle = theme.gridLine;
     ctx.lineWidth = 1;
 
-    const startWorldX = Math.floor(viewport.offsetX);
-    const endWorldX = Math.ceil(viewport.offsetX + width / viewport.cellSize);
-    const startWorldY = Math.floor(viewport.offsetY);
-    const endWorldY = Math.ceil(viewport.offsetY + height / viewport.cellSize);
+    const startWorldX = Math.floor(offsetX);
+    const endWorldX = Math.ceil(offsetX + width / cellSize);
+    const startWorldY = Math.floor(offsetY);
+    const endWorldY = Math.ceil(offsetY + height / cellSize);
 
     ctx.beginPath();
     for (let wx = startWorldX; wx <= endWorldX; wx++) {
-      const { px } = worldToScreen(wx, 0, viewport);
+      const px = (wx - offsetX) * cellSize;
       const snappedX = Math.round(px) + 0.5;
       ctx.moveTo(snappedX, 0);
       ctx.lineTo(snappedX, height);
     }
     for (let wy = startWorldY; wy <= endWorldY; wy++) {
-      const { py } = worldToScreen(0, wy, viewport);
+      const py = (wy - offsetY) * cellSize;
       const snappedY = Math.round(py) + 0.5;
       ctx.moveTo(0, snappedY);
       ctx.lineTo(width, snappedY);
@@ -151,17 +153,23 @@ export function renderGrid({
   }
 
   ctx.fillStyle = theme.aliveCell;
-  const gap = viewport.cellSize >= CELL_GAP_MIN_CELL_SIZE ? 1 : 0;
-  const drawSize = Math.max(1, viewport.cellSize - gap);
+  const gap = cellSize >= CELL_GAP_MIN_CELL_SIZE ? 1 : 0;
+  const drawSize = Math.max(1, cellSize - gap);
+
+  const minWorldX = Math.ceil(offsetX - drawSize / cellSize);
+  const maxWorldX = Math.floor(offsetX + width / cellSize);
+  const minWorldY = Math.ceil(offsetY - drawSize / cellSize);
+  const maxWorldY = Math.floor(offsetY + height / cellSize);
 
   for (const key of aliveCells) {
-    const { x: wx, y: wy } = parseCellKey(key);
-    const { px, py } = worldToScreen(wx, wy, viewport);
+    const wx = unpackCellX(key);
+    if (wx < minWorldX || wx > maxWorldX) continue;
 
-    if (px + drawSize < 0 || py + drawSize < 0 || px > width || py > height) {
-      continue;
-    }
+    const wy = unpackCellY(key);
+    if (wy < minWorldY || wy > maxWorldY) continue;
 
+    const px = (wx - offsetX) * cellSize;
+    const py = (wy - offsetY) * cellSize;
     ctx.fillRect(px, py, drawSize, drawSize);
   }
 }

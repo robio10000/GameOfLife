@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   cellKey,
+  MAX_CELL_COORD,
+  MIN_CELL_COORD,
   parseCellKey,
   stepInfiniteGrid,
+  unpackCellX,
+  unpackCellY,
   type CellKey,
 } from "./infiniteGrid";
 import { BLINKER_PATTERN, GLIDER_PATTERN, stampPattern } from "./patterns";
@@ -10,8 +14,42 @@ import { BLINKER_PATTERN, GLIDER_PATTERN, stampPattern } from "./patterns";
 describe("infiniteGrid", () => {
   it("creates and parses positive and negative cell keys", () => {
     const key = cellKey(-12, 34);
-    expect(key).toBe("-12,34");
+    expect(typeof key).toBe("number");
+    expect(Number.isSafeInteger(key)).toBe(true);
+    expect(unpackCellX(key)).toBe(-12);
+    expect(unpackCellY(key)).toBe(34);
     expect(parseCellKey(key)).toEqual({ x: -12, y: 34 });
+  });
+
+  it("round-trips negative, zero, and 26-bit boundary coordinates without precision loss", () => {
+    const coords: readonly [number, number][] = [
+      [0, 0],
+      [-1, -1],
+      [-100_000, 250_000],
+      [MIN_CELL_COORD, MIN_CELL_COORD],
+      [MAX_CELL_COORD, MAX_CELL_COORD],
+      [MIN_CELL_COORD, MAX_CELL_COORD],
+      [MAX_CELL_COORD, MIN_CELL_COORD],
+    ];
+
+    const seenKeys = new Set<CellKey>();
+    for (const [x, y] of coords) {
+      const key = cellKey(x, y);
+      expect(Number.isSafeInteger(key)).toBe(true);
+      expect(seenKeys.has(key)).toBe(false);
+      seenKeys.add(key);
+      expect(unpackCellX(key)).toBe(x);
+      expect(unpackCellY(key)).toBe(y);
+      expect(parseCellKey(key)).toEqual({ x, y });
+    }
+  });
+
+  it("steps patterns accurately at large negative and positive coordinates", () => {
+    const origin = { x: -1_000_000, y: 2_500_000 };
+    const gen0 = stampPattern(new Set<CellKey>(), BLINKER_PATTERN, origin);
+    const gen1 = stepInfiniteGrid(gen0);
+    const gen2 = stepInfiniteGrid(gen1);
+    expect(gen2).toEqual(gen0);
   });
 
   it("keeps an empty grid empty", () => {

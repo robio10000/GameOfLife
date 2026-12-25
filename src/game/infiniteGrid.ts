@@ -1,17 +1,31 @@
-export type CellKey = `${number},${number}`;
+export type CellKey = number;
 
 export interface CellCoord {
   readonly x: number;
   readonly y: number;
 }
 
+// 26-bit signed coordinates per axis (52 bits total, fits safely in IEEE 754 Number.MAX_SAFE_INTEGER)
+const COORD_STRIDE = 2 ** 26;
+const COORD_OFFSET = 2 ** 25;
+
+export const MIN_CELL_COORD = -COORD_OFFSET;
+export const MAX_CELL_COORD = COORD_OFFSET - 1;
+
 export function cellKey(x: number, y: number): CellKey {
-  return `${x},${y}`;
+  return (y + COORD_OFFSET) * COORD_STRIDE + (x + COORD_OFFSET);
+}
+
+export function unpackCellX(key: CellKey): number {
+  return (key % COORD_STRIDE) - COORD_OFFSET;
+}
+
+export function unpackCellY(key: CellKey): number {
+  return Math.floor(key / COORD_STRIDE) - COORD_OFFSET;
 }
 
 export function parseCellKey(key: CellKey): CellCoord {
-  const [xStr, yStr] = key.split(",");
-  return { x: Number(xStr), y: Number(yStr) };
+  return { x: unpackCellX(key), y: unpackCellY(key) };
 }
 
 export function stepInfiniteGrid(
@@ -20,7 +34,8 @@ export function stepInfiniteGrid(
   const neighborCounts = new Map<CellKey, number>();
 
   for (const key of aliveCells) {
-    const { x, y } = parseCellKey(key);
+    const x = unpackCellX(key);
+    const y = unpackCellY(key);
 
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
