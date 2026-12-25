@@ -5,6 +5,7 @@
 .vscode
 node_modules
 dist
+dist-lib
 dist-ssr
 *.log
 *.local

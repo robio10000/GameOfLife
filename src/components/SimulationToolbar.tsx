@@ -42,7 +42,7 @@ export const SimulationToolbar: React.FC<SimulationToolbarProps> = ({
       <button
         type="button"
         onClick={onStep}
-        disabled={isRunning}
+        disabled={isRunning || !hasAliveCells}
         className={styles.btn}
       >
         {labels.step}

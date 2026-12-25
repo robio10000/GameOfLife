@@ -131,9 +131,10 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
   ]);
 
   const handleStep = useCallback(() => {
+    if (aliveCells.size === 0) return;
     step();
     setStatusAnnouncement(t.statusStepped);
-  }, [step, t.statusStepped]);
+  }, [aliveCells.size, step, t.statusStepped]);
 
   const handleInsertPattern = () => {
     const centerWorld = getViewportCenter(
@@ -277,6 +278,7 @@ export const GameOfLife: React.FC<GameOfLifeProps> = ({
         ariaLabel={t.canvasLabel}
         ariaDescribedBy={hintId}
         theme={theme}
+        themeKey={className}
       />
 
       <p id={hintId} className={styles.hint}>

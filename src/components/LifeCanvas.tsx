@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  DEFAULT_GRID_THEME,
   renderGrid,
   resolveCanvasTheme,
   syncCanvasBackingBuffer,
@@ -31,6 +32,7 @@ export interface LifeCanvasProps {
   readonly ariaLabel: string;
   readonly ariaDescribedBy?: string;
   readonly theme?: Partial<RenderGridTheme>;
+  readonly themeKey?: string;
 }
 
 export const LifeCanvas: React.FC<LifeCanvasProps> = ({
@@ -46,6 +48,7 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
   ariaLabel,
   ariaDescribedBy,
   theme,
+  themeKey,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dpr, setDpr] = useState<number>(() =>
@@ -80,9 +83,49 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
     toggleCell,
   });
 
+  const themeBackground = theme?.background;
+  const themeGridLine = theme?.gridLine;
+  const themeAliveCell = theme?.aliveCell;
+
+  const cachedThemeRef = useRef<{
+    initialized: boolean;
+    background: string | undefined;
+    gridLine: string | undefined;
+    aliveCell: string | undefined;
+    themeKey: string | undefined;
+    resolved: RenderGridTheme;
+  }>({
+    initialized: false,
+    background: undefined,
+    gridLine: undefined,
+    aliveCell: undefined,
+    themeKey: undefined,
+    resolved: DEFAULT_GRID_THEME,
+  });
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+
+    const cache = cachedThemeRef.current;
+    if (
+      !cache.initialized ||
+      cache.background !== themeBackground ||
+      cache.gridLine !== themeGridLine ||
+      cache.aliveCell !== themeAliveCell ||
+      cache.themeKey !== themeKey
+    ) {
+      cache.resolved = resolveCanvasTheme(canvas, {
+        background: themeBackground,
+        gridLine: themeGridLine,
+        aliveCell: themeAliveCell,
+      });
+      cache.background = themeBackground;
+      cache.gridLine = themeGridLine;
+      cache.aliveCell = themeAliveCell;
+      cache.themeKey = themeKey;
+      cache.initialized = true;
+    }
 
     syncCanvasBackingBuffer(canvas, width, height, dpr);
 
@@ -95,9 +138,19 @@ export const LifeCanvas: React.FC<LifeCanvasProps> = ({
       height,
       viewport,
       aliveCells,
-      theme: resolveCanvasTheme(canvas, theme),
+      theme: cache.resolved,
     });
-  }, [aliveCells, viewport, width, height, dpr, theme]);
+  }, [
+    aliveCells,
+    viewport,
+    width,
+    height,
+    dpr,
+    themeBackground,
+    themeGridLine,
+    themeAliveCell,
+    themeKey,
+  ]);
 
   const cursorClassName =
     cursor === "grabbing"
