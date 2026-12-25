@@ -44,16 +44,16 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     pause: "Pause",
     step: "Ein Schritt",
     insertPattern: "Setzen",
-    patternSelectLabel: "Pattern auswählen",
+    patternSelectLabel: "Muster auswählen",
     patterns: {
-      glider: "Glider",
+      glider: "Gleiter (Glider)",
       lwss: "Leichtes Raumschiff (LWSS)",
       blinker: "Blinker",
       toad: "Kröte (Toad)",
       beacon: "Leuchtfeuer (Beacon)",
       pulsar: "Pulsar",
       rPentomino: "R-Pentomino",
-      acorn: "Eichel (Acorn)",
+      acorn: "Acorn",
       gosperGliderGun: "Gosper-Gleiterkanone",
     },
     random: "Zufall",
@@ -63,7 +63,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     generation: "Gen",
     cells: "Zellen",
     zoom: "Zoom",
-    hint: "Klicken / Ziehen: Zellen malen · Rechtsklick / Shift + Ziehen / Touch: Bewegen · Mausrad / Pinch: Zoom · Space / N / R / C",
+    hint: "Klicken / Ziehen: Zellen malen · Rechtsklick / Shift + Ziehen / Touch: Verschieben · Mausrad / Pinch: Zoom · Leertaste / N / R / C",
     languageLabel: "Sprache wählen",
     controlsLabel: "Simulationssteuerung",
     canvasLabel: "Interaktives Spielfeld für Conways Game of Life",
@@ -99,7 +99,7 @@ export const TRANSLATIONS: Record<Locale, LifeCanvasTranslations> = {
     generation: "Gen",
     cells: "Cells",
     zoom: "Zoom",
-    hint: "Click / Drag: Paint cells · Right / Shift + Drag / Touch: Pan · Scroll / Pinch: Zoom · Space / N / R / C",
+    hint: "Click / Drag: Paint cells · Right-click / Shift + Drag / Touch: Pan · Scroll / Pinch: Zoom · Space / N / R / C",
     languageLabel: "Select language",
     controlsLabel: "Simulation controls",
     canvasLabel: "Interactive Conway's Game of Life grid",
@@ -128,7 +128,7 @@ export interface AppTranslations {
 
 export const APP_TRANSLATIONS: Record<Locale, AppTranslations> = {
   de: {
-    documentTitle: "Conway's Game of Life — Unendliches Spielfeld",
+    documentTitle: "Conways Game of Life — Unendliches Spielfeld",
     metaDescription:
       "Interaktive Simulation von Conways Game of Life auf einem unendlichen Spielfeld mit Pan, Zoom und klassischen Mustern.",
     title: "Conway's Game of Life",
